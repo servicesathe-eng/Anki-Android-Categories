@@ -1330,6 +1330,14 @@ open class DeckPicker :
                     true
                 }
         }
+        if (menu.findItem(R.id.action_category_registry) == null) {
+            menu
+                .add(Menu.NONE, R.id.action_category_registry, Menu.NONE, R.string.registry_title)
+                .setOnMenuItemClickListener {
+                    categoryHomePanel?.manageCategories()
+                    true
+                }
+        }
         menu.findItem(R.id.deck_picker_action_filter)?.let {
             toolbarSearchItem = it
             setupSearchIcon(it)
