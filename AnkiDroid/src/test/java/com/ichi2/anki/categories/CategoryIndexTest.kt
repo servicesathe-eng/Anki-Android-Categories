@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+
 package com.ichi2.anki.categories
 
 import org.junit.Assert.assertEquals
@@ -8,7 +9,21 @@ import org.junit.Test
 class CategoryIndexTest {
     @Test
     fun groupsHierarchicalAndFlatTags() {
-        val tags = listOf("Niveau::HSK4", "Niveau::HSK3", "Thème::Cuisine", "Thème::Cuisine::Dessert", "Thème::Famille", "Grammaire::Verbe", "Grammaire::Nom", "Niveau", "hsk2", "HSK-1", "favori", "THÈME::cuisine")
+        val tags =
+            listOf(
+                "Niveau::HSK4",
+                "Niveau::HSK3",
+                "Thème::Cuisine",
+                "Thème::Cuisine::Dessert",
+                "Thème::Famille",
+                "Grammaire::Verbe",
+                "Grammaire::Nom",
+                "Niveau",
+                "hsk2",
+                "HSK-1",
+                "favori",
+                "THÈME::cuisine",
+            )
         val axes = CategoryIndex.fromTags(tags)
         assertEquals(5, axes.size)
         val level = axes.single { it.label.equals("Niveau", true) }
