@@ -2660,6 +2660,10 @@ open class DeckPicker :
         handler: Any?,
     ) {
         lifecycleScope.launch { viewModel.refreshMenuState() }
+        // Tag-only edits can change membership without changing the native scheduling queues.
+        if (!activityPaused && !changes.studyQueues && (changes.tag || changes.note || changes.card)) {
+            categoryHomePanel?.collectionChanged()
+        }
         if (changes.studyQueues && handler !== this && handler !== viewModel) {
             if (!activityPaused) {
                 // No need to update while the activity is paused, because `onResume` calls `refreshState` that calls `updateDeckList`.
