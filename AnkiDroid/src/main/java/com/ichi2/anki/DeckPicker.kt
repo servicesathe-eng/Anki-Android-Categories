@@ -473,6 +473,11 @@ open class DeckPicker :
     // ----------------------------------------------------------------------------
     // LISTENERS
     // ----------------------------------------------------------------------------
+    /** Open a confirmed category session using the same reviewer path as a native deck. */
+    internal fun openCategorySession(deckId: DeckId) {
+        onDeckClick(deckId, DeckSelectionType.SKIP_STUDY_OPTIONS)
+    }
+
     private fun onDeckClick(
         deckId: DeckId,
         selectionType: DeckSelectionType,
