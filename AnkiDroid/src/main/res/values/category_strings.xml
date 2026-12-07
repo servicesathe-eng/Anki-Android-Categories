@@ -45,7 +45,7 @@
     <string name="category_study_new">New only (%1$d)</string>
     <string name="category_quick_limit">Quick study — up to %1$d cards</string>
     <string name="category_advanced_study">Advanced filtered-deck settings</string>
-    <string name="category_quick_confirm">Create a new native filtered deck and start studying up to %1$d cards? Rescheduling is enabled. This custom study may exceed normal daily limits. Empty or delete the session from the normal deck list when finished; original cards are retained.</string>
+    <string name="category_quick_confirm">Create a temporary native study session with up to %1$d cards? Rescheduling is enabled. Custom study can exceed normal daily limits. The session is cleaned up when the reviewer returns.</string>
     <string name="classification_heading">Classification</string>
     <string name="classification_add">Add criterion</string>
     <string name="classification_browse">Browse cards</string>
@@ -83,4 +83,19 @@
     <string name="dynamic_deck_custom_axis">New custom criterion</string>
     <string name="dynamic_deck_custom_axis_hint">Category (e.g. Theme)</string>
     <string name="dynamic_deck_custom_value_hint">Value (e.g. Food)</string>
+    <string name="characteristics_title">Card characteristics</string>
+    <string name="characteristics_hsk">HSK level: %1$s</string>
+    <string name="characteristics_no_level">No HSK level</string>
+    <string name="characteristics_add">Add a characteristic</string>
+    <string name="characteristics_remove">Remove a characteristic</string>
+    <string name="characteristics_apply">Apply to note</string>
+    <string name="registry_title">Category catalog</string>
+    <string name="registry_add">Add category or value</string>
+    <string name="registry_remove_confirm">Remove “%1$s” from the catalog suggestions? Existing note tags and saved decks remain unchanged.</string>
+    <string name="registry_existing">This value comes from your notes or saved deck criteria. Manage note tags using the standard Anki tag tools.</string>
+    <string name="category_session_none">No interrupted dynamic study session.</string>
+    <string name="category_session_recover_title">Recover study session</string>
+    <string name="category_session_recover">Return any remaining cards from the interrupted session to their original decks and clean up its temporary deck? Review history is retained.</string>
+    <item type="id" name="action_category_registry" />
+    <item type="id" name="action_category_session_recover" />
 </resources>
