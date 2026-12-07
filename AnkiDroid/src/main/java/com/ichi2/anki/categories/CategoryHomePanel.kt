@@ -14,6 +14,8 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
+import anki.collection.OpChanges
+import anki.collection.OpChangesWithCount
 import anki.collection.OpChangesWithId
 import com.ichi2.anki.AnkiDroidApp
 import com.ichi2.anki.CollectionManager.withCol
@@ -30,6 +32,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import org.json.JSONObject
 import com.ichi2.anki.common.android.R as CommonR
 
 /** Decks on the home screen are saved classification rules, not physical card containers. */
@@ -355,24 +358,103 @@ internal class CategoryHomePanel(
             .show()
     }
 
+    private fun pendingSession(): CategorySessionRef? {
+        val raw = prefs.getString(KEY_SESSION, null) ?: return null
+        val value = JSONObject(raw)
+        return CategorySessionRef(value.getLong("id"), value.getString("name"), value.getLong("previous"))
+    }
+
+    private fun recordSession(ref: CategorySessionRef) {
+        val value =
+            JSONObject()
+                .put("id", ref.id)
+                .put("name", ref.name)
+                .put("previous", ref.previousDeck)
+        check(prefs.edit().putString(KEY_SESSION, value.toString()).commit())
+    }
+
+    /** Called only after the native reviewer returns, or after explicit recovery from the home screen. */
+    fun finishCategorySession(): Boolean {
+        if (prefs.getString(KEY_SESSION, null) == null) return false
+        if (mutationInProgress) return true
+        mutationInProgress = true
+        load {
+            try {
+                cleanPendingSession()
+                reload()
+            } finally {
+                mutationInProgress = false
+            }
+        }
+        return true
+    }
+
+    fun recoverSession() {
+        if (!initialized || busy || mutationInProgress) return
+        if (prefs.getString(KEY_SESSION, null) == null) {
+            AlertDialog
+                .Builder(activity)
+                .setMessage(R.string.category_session_none)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+            return
+        }
+        AlertDialog
+            .Builder(activity)
+            .setMessage(R.string.category_session_recover)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok) { _, _ -> finishCategorySession() }
+            .show()
+    }
+
+    private suspend fun cleanPendingSession() {
+        val ref = pendingSession() ?: return
+        if (withCol { ownsCategorySession(ref) }) {
+            undoableOp<OpChanges> {
+                check(ownsCategorySession(ref))
+                sched.emptyFilteredDeck(ref.id)
+            }
+            if (withCol { canDeleteEmptyCategorySession(ref) }) {
+                undoableOp<OpChangesWithCount> {
+                    check(canDeleteEmptyCategorySession(ref))
+                    if (decks.selected() == ref.id &&
+                        decks.nameIfExists(ref.previousDeck) != null &&
+                        ref.previousDeck != ref.id
+                    ) {
+                        decks.select(ref.previousDeck)
+                    }
+                    decks.remove(listOf(ref.id))
+                }
+            }
+        }
+        // A renamed or replaced deck belongs to the user; leave it untouched.
+        check(prefs.edit().remove(KEY_SESSION).commit())
+    }
+
     private fun startQuickStudy(
         row: Row,
         filter: String,
         limit: Int,
     ) {
         if (busy || !active) return
+        if (prefs.getString(KEY_SESSION, null) != null) {
+            recoverSession()
+            return
+        }
         mutationInProgress = true
         load {
             try {
+                val previous = withCol { decks.selected() }
                 val result =
                     undoableOp<OpChangesWithId> {
                         createCategorySession("${row.query} $filter", limit)
                     }
+                val sessionName = withCol { requireNotNull(decks.nameIfExists(result.id)) }
+                recordSession(CategorySessionRef(result.id, sessionName, previous))
                 currentCoroutineContext().ensureActive()
                 if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                     activity.openCategorySession(result.id)
                 }
-                // The native deck remains accessible if the activity was paused or recreated.
                 reload()
             } finally {
                 mutationInProgress = false
@@ -432,5 +514,6 @@ internal class CategoryHomePanel(
     private companion object {
         const val KEY_MODE = "classification_home_mode_v1"
         const val KEY_DECKS = "dynamic_decks_v1"
+        const val KEY_SESSION = "dynamic_pending_session_v1"
     }
 }
