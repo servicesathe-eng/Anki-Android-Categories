@@ -105,6 +105,10 @@ internal class CategoryHomePanel(
 
     fun isActive(): Boolean = active
 
+    fun manageBackup() {
+        if (initialized && !busy) CategoryBackupDialog(activity) { if (active) refresh() }.show()
+    }
+
     fun manageCategories() {
         if (initialized && !busy) CategoryRegistryDialog(activity) { if (active) refresh() }.show()
     }
@@ -523,7 +527,7 @@ internal class CategoryHomePanel(
 
     private companion object {
         const val KEY_MODE = "classification_home_mode_v1"
-        const val KEY_DECKS = "dynamic_decks_v1"
+        const val KEY_DECKS = CategoryBackup.DECKS_KEY
         const val KEY_SESSION = "dynamic_pending_session_v1"
     }
 }
