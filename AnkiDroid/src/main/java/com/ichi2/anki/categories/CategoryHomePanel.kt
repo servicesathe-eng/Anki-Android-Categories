@@ -428,13 +428,13 @@ internal class CategoryHomePanel(
         val generation = ++loadGeneration
         job?.cancel()
         busy = true
-        result = null
         updateControls()
         status.setText(R.string.category_loading)
         job =
             activity.lifecycleScope.launch {
                 try {
                     block()
+                    if (generation == loadGeneration) render()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
