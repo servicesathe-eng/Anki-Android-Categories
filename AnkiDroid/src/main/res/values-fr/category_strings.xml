@@ -63,4 +63,18 @@
     <string name="classification_remove">Retirer le critère</string>
     <string name="classification_counts">%1$d cartes • %2$d nouvelles • %3$d dues</string>
     <string name="classification_unfiltered">Aucun critère sélectionné — toutes les cartes.</string>
+    <string name="dynamic_deck_add">Ajouter un paquet</string>
+    <string name="dynamic_deck_heading">Paquets</string>
+    <string name="dynamic_deck_empty">Aucun paquet dynamique. Ajoute un paquet et choisis ses critères.</string>
+    <string name="dynamic_deck_edit">Modifier les critères du paquet</string>
+    <string name="dynamic_deck_delete">Supprimer le paquet</string>
+    <string name="dynamic_deck_delete_confirm">Supprimer « %1$s » ? Seuls les critères enregistrés seront retirés. Les notes, cartes et historiques de révision seront conservés.</string>
+    <string name="dynamic_deck_name">Nom du paquet</string>
+    <string name="dynamic_deck_name_required">Saisis un nom de paquet.</string>
+    <string name="dynamic_deck_duplicate">Un paquet utilise déjà ce nom.</string>
+    <string name="dynamic_deck_save">Enregistrer le paquet</string>
+    <string name="dynamic_deck_all_confirm">Aucun critère sélectionné. Ce paquet contiendra toutes les cartes de la collection. Enregistrer ?</string>
+    <string name="dynamic_deck_preview">%1$d cartes correspondantes</string>
+    <string name="dynamic_deck_counts">Compteurs</string>
+    <string name="dynamic_deck_no_cards">Aucune carte éligible pour cette action. Vérifie les critères du paquet ou les révisions disponibles.</string>
 </resources>
