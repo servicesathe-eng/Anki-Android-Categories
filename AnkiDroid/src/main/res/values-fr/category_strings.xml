@@ -77,4 +77,8 @@
     <string name="dynamic_deck_preview">%1$d cartes correspondantes</string>
     <string name="dynamic_deck_counts">Compteurs</string>
     <string name="dynamic_deck_no_cards">Aucune carte éligible pour cette action. Vérifie les critères du paquet ou les révisions disponibles.</string>
+    <string name="dynamic_deck_save_failed">Impossible d’enregistrer le paquet. Aucune carte n’a été modifiée. Réessaie.</string>
+    <string name="dynamic_deck_custom_axis">Nouveau critère personnalisé</string>
+    <string name="dynamic_deck_custom_axis_hint">Catégorie (ex. Thème)</string>
+    <string name="dynamic_deck_custom_value_hint">Valeur (ex. Nourriture)</string>
 </resources>
