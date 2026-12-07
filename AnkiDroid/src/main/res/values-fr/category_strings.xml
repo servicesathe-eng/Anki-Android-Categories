@@ -45,4 +45,22 @@
     <string name="category_quick_limit">Révision rapide — jusqu’à %1$d cartes</string>
     <string name="category_advanced_study">Paramètres avancés du paquet filtré</string>
     <string name="category_quick_confirm">Créer un nouveau paquet filtré natif et réviser jusqu’à %1$d cartes ? La replanification est activée. Cette révision personnalisée peut dépasser les limites quotidiennes. Vide ou supprime le paquet de session depuis la liste classique après usage ; les cartes originales sont conservées.</string>
+    <string name="classification_heading">Classification</string>
+    <string name="classification_add">Ajouter un critère</string>
+    <string name="classification_browse">Voir les cartes</string>
+    <string name="classification_manage">Gérer les catégories</string>
+    <string name="classification_technical_decks">Paquets techniques</string>
+    <string name="classification_layer">Couche %1$d</string>
+    <string name="classification_layer_label">%1$d. %2$s — %3$s</string>
+    <string name="classification_hsk_comparison">Comparaison du niveau HSK</string>
+    <string name="classification_hsk_level">Choisir le niveau HSK</string>
+    <string name="classification_exact">Uniquement</string>
+    <string name="classification_minimum">Au moins</string>
+    <string name="classification_maximum">Au plus</string>
+    <string name="classification_change">Modifier le critère</string>
+    <string name="classification_up">Monter</string>
+    <string name="classification_down">Descendre</string>
+    <string name="classification_remove">Retirer le critère</string>
+    <string name="classification_counts">%1$d cartes • %2$d nouvelles • %3$d dues</string>
+    <string name="classification_unfiltered">Aucun critère sélectionné — toutes les cartes.</string>
 </resources>
