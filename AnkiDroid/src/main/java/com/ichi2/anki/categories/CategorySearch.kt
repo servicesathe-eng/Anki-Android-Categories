@@ -52,3 +52,27 @@ internal fun Collection.classificationQuery(
         }
     return "(${buildSearchString(groups)})"
 }
+
+/** One eligibility snapshot per home refresh, instead of three eligibility searches per deck. */
+internal class CategoryCountSnapshot(
+    private val newIds: Set<Long>,
+    private val dueIds: Set<Long>,
+    private val learningIds: Set<Long>,
+) {
+    fun counts(ids: List<Long>): CategoryCounts =
+        CategoryCounts(
+            total = ids.size,
+            new = ids.count { it in newIds },
+            due = ids.count { it in dueIds },
+            learningDue = ids.count { it in learningIds },
+        )
+}
+
+internal fun Collection.categoryCountSnapshot(): CategoryCountSnapshot {
+    val eligible = "-is:suspended -is:buried -deck:filtered"
+    return CategoryCountSnapshot(
+        findCards("$eligible is:new").toSet(),
+        findCards("$eligible is:due").toSet(),
+        findCards("$eligible is:due is:learn").toSet(),
+    )
+}
