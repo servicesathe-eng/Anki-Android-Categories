@@ -112,6 +112,7 @@ import com.ichi2.anki.common.destinations.PreferencesDestination
 import com.ichi2.anki.common.destinations.ReviewDeckDestination
 import com.ichi2.anki.common.destinations.StudyOptionsDestination
 import com.ichi2.anki.common.destinations.navigate
+import com.ichi2.anki.categories.openCategoryDecks
 import com.ichi2.anki.common.destinations.toIntent
 import com.ichi2.anki.common.preferences.sharedPrefs
 import com.ichi2.anki.common.storage.CollectionHelper
@@ -1311,6 +1312,13 @@ open class DeckPicker :
         // activity (see StudyOptionsFragment), and the menu host dispatches creation,
         // preparation and selection to them. This activity never drives a fragment's menu.
         menuInflater.inflate(R.menu.deck_picker, menu)
+        if (menu.findItem(R.id.action_virtual_categories) == null) {
+            menu.add(Menu.NONE, R.id.action_virtual_categories, Menu.NONE, R.string.category_menu_title)
+                .setOnMenuItemClickListener {
+                    openCategoryDecks()
+                    true
+                }
+        }
         menu.findItem(R.id.deck_picker_action_filter)?.let {
             toolbarSearchItem = it
             setupSearchIcon(it)
