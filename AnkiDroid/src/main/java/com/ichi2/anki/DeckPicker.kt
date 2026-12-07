@@ -1338,6 +1338,14 @@ open class DeckPicker :
                     true
                 }
         }
+        if (menu.findItem(R.id.action_category_session_recover) == null) {
+            menu
+                .add(Menu.NONE, R.id.action_category_session_recover, Menu.NONE, R.string.category_session_recover_title)
+                .setOnMenuItemClickListener {
+                    categoryHomePanel?.recoverSession()
+                    true
+                }
+        }
         menu.findItem(R.id.deck_picker_action_filter)?.let {
             toolbarSearchItem = it
             setupSearchIcon(it)
@@ -1648,6 +1656,8 @@ open class DeckPicker :
     }
 
     private fun processReviewResults(resultCode: Int) {
+        val dynamicPanel = categoryHomePanel
+        if (dynamicPanel?.isActive() == true && dynamicPanel.finishCategorySession()) return
         if (resultCode == AbstractFlashcardViewer.RESULT_NO_MORE_CARDS) {
             launchCatchingTask {
                 val state = withCol { currentDeckStudyState() }
