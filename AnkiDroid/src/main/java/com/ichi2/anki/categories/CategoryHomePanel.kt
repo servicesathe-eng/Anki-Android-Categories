@@ -69,6 +69,7 @@ internal class CategoryHomePanel(
     private var initialized = false
     private var busy = false
     private var mutationInProgress = false
+    private var cleanupRequested = false
     private var loadGeneration = 0L
     private var dataValid = false
 
@@ -376,7 +377,11 @@ internal class CategoryHomePanel(
     /** Called only after the native reviewer returns, or after explicit recovery from the home screen. */
     fun finishCategorySession(): Boolean {
         if (prefs.getString(KEY_SESSION, null) == null) return false
-        if (mutationInProgress) return true
+        if (mutationInProgress) {
+            cleanupRequested = true
+            return true
+        }
+        cleanupRequested = false
         mutationInProgress = true
         load {
             try {
@@ -504,6 +509,7 @@ internal class CategoryHomePanel(
                     if (generation == loadGeneration) {
                         busy = false
                         updateControls()
+                        if (cleanupRequested && !mutationInProgress) finishCategorySession()
                     }
                 }
             }
