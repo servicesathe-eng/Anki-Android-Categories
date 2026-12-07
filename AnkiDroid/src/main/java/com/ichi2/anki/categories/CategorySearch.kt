@@ -28,7 +28,7 @@ internal fun Collection.categoryCounts(query: String): CategoryCounts {
     require(query.isNotBlank())
     val total = findCards(query).size
     if (total == 0) return CategoryCounts(0, 0, 0)
-    val eligible = "$query -is:suspended -is:buried -deck:filtered"
+    val eligible = "($query) -is:suspended -is:buried -deck:filtered"
     return CategoryCounts(
         total = total,
         new = findCards("$eligible is:new").size,
@@ -48,5 +48,5 @@ internal fun Collection.classificationQuery(
             if (alternatives.isEmpty()) return null
             groupSearches(alternatives.map { value -> searchNode { tag = value } }, SearchJoiner.OR)
         }
-    return buildSearchString(groups)
+    return "(${buildSearchString(groups)})"
 }
