@@ -37,6 +37,8 @@ internal class CategoryHomePanel(
         val path: List<CategoryValue>,
         val query: String,
         val count: Int,
+        val newCount: Int,
+        val dueCount: Int,
     )
 
     private val prefs = AnkiDroidApp.wrapForActiveProfile(activity).sharedPrefs()
@@ -143,7 +145,18 @@ internal class CategoryHomePanel(
                 val next = path + value
                 val query = buildSearchString(CategoryIndex.selectedTags(next).map { tag -> searchNode { this.tag = tag } })
                 val count = findCards(query).size
-                if (count == 0) null else Row(next, query, count)
+                if (count == 0) {
+                    null
+                } else {
+                    val eligible = "$query -is:suspended -is:buried -deck:filtered"
+                    Row(
+                        next,
+                        query,
+                        count,
+                        findCards("$eligible is:new").size,
+                        findCards("$eligible is:due").size,
+                    )
+                }
             }
         }
 
@@ -186,7 +199,13 @@ internal class CategoryHomePanel(
                         else -> "• "
                     }
                 "    ".repeat(row.path.size - 1) + marker +
-                    activity.getString(R.string.category_group_count, row.path.last().label, row.count)
+                    activity.getString(
+                        R.string.category_group_details,
+                        row.path.last().label,
+                        row.count,
+                        row.newCount,
+                        row.dueCount,
+                    )
             }
         val oldPosition = list.firstVisiblePosition
         val top = list.getChildAt(0)?.top ?: 0
