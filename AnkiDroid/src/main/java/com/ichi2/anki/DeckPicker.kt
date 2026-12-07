@@ -1433,6 +1433,7 @@ open class DeckPicker :
                     Timber.i("DeckPicker:: SearchItem closed")
                     viewModel.updateDeckSearchExpanded(false)
                     viewModel.updateDeckFilter("")
+                    categoryHomePanel?.filterDecks("")
                     // Show the floating action button if it is hidden
                     floatingActionMenu.showFloatingActionButton()
                     activeSnackBar?.anchorView = floatingActionButtonBinding.fabMain
@@ -1454,6 +1455,7 @@ open class DeckPicker :
                     override fun onQueryTextChange(newText: String): Boolean {
                         if (newText.isNotEmpty()) {
                             viewModel.updateDeckFilter(newText)
+                            categoryHomePanel?.filterDecks(newText)
                         } else {
                             // Ignore empty callbacks from a replaced action view.
                             searchView.post {
@@ -1464,6 +1466,7 @@ open class DeckPicker :
                                     searchView.query.isEmpty()
                                 ) {
                                     viewModel.updateDeckFilter("")
+                                    categoryHomePanel?.filterDecks("")
                                 }
                             }
                         }
