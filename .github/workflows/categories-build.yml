@@ -24,15 +24,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
       - name: Install Android SDK
         shell: bash
         run: |
           platform=$(python3 -c 'import tomllib; v = tomllib.load(open("gradle/libs.versions.toml", "rb"))["versions"]; print(v["compileSdk"] + "." + v["compileSdkMinor"])')
-          sdkmanager "platforms;android-$platform" "platform-tools"
-      - name: Compile debug APK and run category tests
-        run: ./gradlew --no-daemon --stacktrace :AnkiDroid:assemblePlayDebug :AnkiDroid:testPlayDebugUnitTest --tests 'com.ichi2.anki.categories.CategoryIndexTest'
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          # Hosted Ubuntu runners already ship the Android SDK and licenses.
+          "$sdkmanager" "platforms;android-$platform" "platform-tools"
+      - name: Compile debug APK
+        run: ./gradlew --no-daemon --stacktrace :AnkiDroid:assemblePlayDebug
+      - name: Run category and native layout regression tests
+        run: ./gradlew --no-daemon --stacktrace :AnkiDroid:testPlayDebugUnitTest --tests 'com.ichi2.anki.categories.*' --tests 'com.ichi2.anki.DeckPickerInsetsTest'
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
