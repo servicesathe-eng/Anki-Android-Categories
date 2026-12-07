@@ -970,7 +970,6 @@ open class DeckPicker :
         }
 
         fun onDeckListChanged(deckList: FlattenedDeckList) {
-            categoryHomePanel?.collectionChanged()
             // Filtering must not recreate the study options fragment: its menu invalidation closes search.
             deckListAdapter.submit(
                 data = deckList.data,
@@ -993,6 +992,7 @@ open class DeckPicker :
         }
 
         fun onDecksReloaded(focusedDeckChanged: Boolean) {
+            categoryHomePanel?.collectionChanged()
             hideProgressBar()
             // TODO: Refresh deck metadata in the reminder pane
             // A changed selection already refreshes the panel via onFocusedDeckChanged.
