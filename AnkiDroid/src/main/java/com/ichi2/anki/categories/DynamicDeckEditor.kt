@@ -115,9 +115,54 @@ internal class DynamicDeckEditor(
         AlertDialog
             .Builder(activity)
             .setTitle(activity.getString(R.string.classification_layer, index + 1))
-            .setItems(axes.toTypedArray()) { _, position -> chooseValue(index, axes[position]) }
+            .setItems((axes + activity.getString(R.string.dynamic_deck_custom_axis)).toTypedArray()) { _, position ->
+                if (position == axes.size) customLayer(index) else chooseValue(index, axes[position])
+            }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    private fun customLayer(index: Int) {
+        val axis =
+            EditText(activity).apply {
+                setSingleLine(true)
+                setHint(R.string.dynamic_deck_custom_axis_hint)
+            }
+        val value =
+            EditText(activity).apply {
+                setSingleLine(true)
+                setHint(R.string.dynamic_deck_custom_value_hint)
+            }
+        val input =
+            LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(axis)
+                addView(value)
+            }
+        val custom =
+            AlertDialog
+                .Builder(activity)
+                .setTitle(R.string.dynamic_deck_custom_axis)
+                .setView(input)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, null)
+                .create()
+        custom.show()
+        custom.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val axisName = CategoryTagInput.component(axis.text.toString())
+            val valueName = CategoryTagInput.component(value.text.toString())
+            if (axisName == null || valueName == null) {
+                value.error = activity.getString(R.string.category_invalid_tag)
+            } else {
+                val tag = "$axisName::$valueName"
+                if (axisName.equals(ClassificationCatalog.HSK, true) || ClassificationCatalog.hskLevel(tag) != null) {
+                    axis.error = activity.getString(R.string.classification_hsk_comparison)
+                } else {
+                    setLayer(index, ClassificationLayer(axisName, tag))
+                    custom.dismiss()
+                }
+            }
+        }
     }
 
     private fun chooseValue(
