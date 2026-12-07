@@ -54,6 +54,7 @@ internal class CategoryHomePanel(
             id = R.id.classification_panel
             orientation = LinearLayout.VERTICAL
         }
+    private val registry = CategoryRegistry(activity)
     private val status = TextView(activity).apply { setPadding(dp(16), dp(12), dp(16), dp(12)) }
     private val list = ListView(activity)
     private val add = Button(activity)
@@ -100,6 +101,10 @@ internal class CategoryHomePanel(
 
     fun isActive(): Boolean = active
 
+    fun manageCategories() {
+        if (initialized && !busy) CategoryRegistryDialog(activity) { if (active) refresh() }.show()
+    }
+
     fun createDeck() {
         if (!active || busy || !dataValid) return
         editDeck(null)
@@ -128,6 +133,7 @@ internal class CategoryHomePanel(
 
     private suspend fun reload() {
         val saved = DynamicDecks.decode(prefs.getString(KEY_DECKS, "[]") ?: "[]")
+        val suggestions = registry.suggestions()
         val (fresh, rows) =
             withCol {
                 val newCatalog = ClassificationCatalog.fromTags(tags.all())
@@ -136,7 +142,7 @@ internal class CategoryHomePanel(
                         val query = classificationQuery(newCatalog, deck.layers)
                         Entry(deck, query?.let { Row(it, categoryCounts(it)) })
                     }
-                newCatalog to matches
+                ClassificationCatalog.fromTags(tags.all() + suggestions) to matches
             }
         currentCoroutineContext().ensureActive()
         catalog = fresh
