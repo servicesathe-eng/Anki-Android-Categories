@@ -24,6 +24,8 @@ import com.ichi2.anki.filtered.FilteredDeckOptionsFragment
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
 import java.util.Locale
 
@@ -51,6 +53,7 @@ internal class CategoryHomePanel(private val activity: DeckPicker) {
     private var active = false
     private var initialized = false
     private var busy = false
+    private var loadGeneration = 0L
 
     init {
         val position = parent.indexOfChild(original)
@@ -100,8 +103,10 @@ internal class CategoryHomePanel(private val activity: DeckPicker) {
         panel.isVisible = enabled
         original.isVisible = !enabled
         if (enabled) refresh() else {
+            loadGeneration++
             job?.cancel()
             busy = false
+            sort.isEnabled = true
         }
     }
 
@@ -111,6 +116,7 @@ internal class CategoryHomePanel(private val activity: DeckPicker) {
         val resolved = saved.mapNotNull { name -> fresh.firstOrNull { it.label.equals(name, true) } }.distinct()
         val chosen = resolved.ifEmpty { fresh.take(1) }
         val root = if (chosen.isEmpty()) emptyList() else loadRows(chosen, emptyList())
+        currentCoroutineContext().ensureActive()
         axes = fresh
         order = chosen
         expanded.clear()
@@ -136,6 +142,7 @@ internal class CategoryHomePanel(private val activity: DeckPicker) {
         } else {
             load {
                 val children = loadRows(order, row.path)
+                currentCoroutineContext().ensureActive()
                 val position = rows.indexOf(row)
                 if (position < 0) return@load
                 if (children.isEmpty()) {
@@ -227,6 +234,7 @@ internal class CategoryHomePanel(private val activity: DeckPicker) {
     }
 
     private fun load(block: suspend () -> Unit) {
+        val generation = ++loadGeneration
         job?.cancel()
         busy = true
         sort.isEnabled = false
@@ -237,13 +245,17 @@ internal class CategoryHomePanel(private val activity: DeckPicker) {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                rows.clear()
-                expanded.clear()
-                render()
-                status.text = activity.getString(R.string.category_error, error.localizedMessage.orEmpty())
+                if (generation == loadGeneration) {
+                    rows.clear()
+                    expanded.clear()
+                    render()
+                    status.text = activity.getString(R.string.category_error, error.localizedMessage.orEmpty())
+                }
             } finally {
-                busy = false
-                sort.isEnabled = true
+                if (generation == loadGeneration) {
+                    busy = false
+                    sort.isEnabled = true
+                }
             }
         }
     }
