@@ -33,7 +33,10 @@ class DeckPickerInsetsTest : RobolectricTest() {
         ensureCollectionLoadIsSynchronous()
         setIntroductionSlidesShown(true)
         BackupManagerTestUtilities.setupSpaceForBackup(targetContext)
-        targetContext.sharedPrefs().edit { putBoolean("backupPromptDisabled", true) }
+        targetContext.sharedPrefs().edit {
+            putBoolean("backupPromptDisabled", true)
+            putBoolean("classification_home_mode_v1", false)
+        }
         addDeck("Test Deck")
         val controller = startActivityControllerNormallyOpenCollectionWithIntent(DeckPicker::class.java, Intent())
         val deckPicker = controller.get()
@@ -154,7 +157,10 @@ class DeckPickerInsetsTest : RobolectricTest() {
         ensureCollectionLoadIsSynchronous()
         setIntroductionSlidesShown(true)
         BackupManagerTestUtilities.setupSpaceForBackup(targetContext)
-        targetContext.sharedPrefs().edit { putBoolean("backupPromptDisabled", true) }
+        targetContext.sharedPrefs().edit {
+            putBoolean("backupPromptDisabled", true)
+            putBoolean("classification_home_mode_v1", false)
+        }
         addDeck("Test Deck")
 
         // Flows start collection on STARTED, so only call .create()

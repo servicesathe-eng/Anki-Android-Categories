@@ -24,6 +24,7 @@ context(test: RobolectricTest)
 fun withDeckPicker(
     deckCount: Int,
     withCards: Boolean = false,
+    classificationHome: Boolean? = false,
     block: (DeckPicker) -> Unit,
 ) {
     // startup code occurs here so all users of this method are correctly setup
@@ -31,7 +32,14 @@ fun withDeckPicker(
     test.setIntroductionSlidesShown(true)
     BackupManagerTestUtilities.setupSpaceForBackup(test.targetContext)
     // suppress the periodic 'backup your collection' prompt so the screenshot is just the deck list
-    test.targetContext.sharedPrefs().edit { putBoolean("backupPromptDisabled", true) }
+    test.targetContext.sharedPrefs().edit {
+        putBoolean("backupPromptDisabled", true)
+        if (classificationHome == null) {
+            remove("classification_home_mode_v1")
+        } else {
+            putBoolean("classification_home_mode_v1", classificationHome)
+        }
+    }
     if (withCards) test.ensureNonEmptyCollection()
     for (i in 0 until deckCount) {
         // 'Deck' is before 'Default' alphabetically

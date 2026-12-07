@@ -101,6 +101,7 @@ import com.ichi2.anki.android.back.exitViaDoubleTapBackCallback
 import com.ichi2.anki.android.input.ShortcutGroup
 import com.ichi2.anki.android.input.shortcut
 import com.ichi2.anki.android.view.locationInWindow
+import com.ichi2.anki.categories.CategoryHomePanel
 import com.ichi2.anki.common.android.AdaptionUtil
 import com.ichi2.anki.common.android.animationDisabled
 import com.ichi2.anki.common.android.appContext
@@ -311,6 +312,7 @@ open class DeckPicker :
 
     private lateinit var decksLayoutManager: LinearLayoutManager
     private lateinit var deckListAdapter: DeckAdapter
+    private var categoryHomePanel: CategoryHomePanel? = null
     private var lastFocusedDeck: DeckId? = null
     private var backgroundImageErrorShown = false
     private lateinit var pullToSyncWrapper: SwipeRefreshLayout
@@ -471,6 +473,11 @@ open class DeckPicker :
     // ----------------------------------------------------------------------------
     // LISTENERS
     // ----------------------------------------------------------------------------
+    /** Open a confirmed category session using the same reviewer path as a native deck. */
+    internal fun openCategorySession(deckId: DeckId) {
+        onDeckClick(deckId, DeckSelectionType.SKIP_STUDY_OPTIONS)
+    }
+
     private fun onDeckClick(
         deckId: DeckId,
         selectionType: DeckSelectionType,
@@ -615,6 +622,7 @@ open class DeckPicker :
         }
 
         setupPullToSync()
+        categoryHomePanel = CategoryHomePanel(this)
         // Setup the FloatingActionButtons
         floatingActionMenu =
             DeckPickerFloatingActionMenu(
@@ -988,6 +996,7 @@ open class DeckPicker :
         }
 
         fun onDecksReloaded(focusedDeckChanged: Boolean) {
+            categoryHomePanel?.collectionChanged()
             hideProgressBar()
             // TODO: Refresh deck metadata in the reminder pane
             // A changed selection already refreshes the panel via onFocusedDeckChanged.
@@ -1311,6 +1320,40 @@ open class DeckPicker :
         // activity (see StudyOptionsFragment), and the menu host dispatches creation,
         // preparation and selection to them. This activity never drives a fragment's menu.
         menuInflater.inflate(R.menu.deck_picker, menu)
+        if (menu.findItem(R.id.action_virtual_categories) == null) {
+            val categoryTitle =
+                if (categoryHomePanel?.isActive() == true) R.string.classification_technical_decks else R.string.dynamic_deck_heading
+            menu
+                .add(Menu.NONE, R.id.action_virtual_categories, Menu.NONE, categoryTitle)
+                .setOnMenuItemClickListener {
+                    categoryHomePanel?.toggleMode()
+                    true
+                }
+        }
+        if (menu.findItem(R.id.action_category_registry) == null) {
+            menu
+                .add(Menu.NONE, R.id.action_category_registry, Menu.NONE, R.string.registry_title)
+                .setOnMenuItemClickListener {
+                    categoryHomePanel?.manageCategories()
+                    true
+                }
+        }
+        if (menu.findItem(R.id.action_category_session_recover) == null) {
+            menu
+                .add(Menu.NONE, R.id.action_category_session_recover, Menu.NONE, R.string.category_session_recover_title)
+                .setOnMenuItemClickListener {
+                    categoryHomePanel?.recoverSession()
+                    true
+                }
+        }
+        if (menu.findItem(R.id.action_category_backup) == null) {
+            menu
+                .add(Menu.NONE, R.id.action_category_backup, Menu.NONE, R.string.category_backup_title)
+                .setOnMenuItemClickListener {
+                    categoryHomePanel?.manageBackup()
+                    true
+                }
+        }
         menu.findItem(R.id.deck_picker_action_filter)?.let {
             toolbarSearchItem = it
             setupSearchIcon(it)
@@ -1390,6 +1433,7 @@ open class DeckPicker :
                     Timber.i("DeckPicker:: SearchItem closed")
                     viewModel.updateDeckSearchExpanded(false)
                     viewModel.updateDeckFilter("")
+                    categoryHomePanel?.filterDecks("")
                     // Show the floating action button if it is hidden
                     floatingActionMenu.showFloatingActionButton()
                     activeSnackBar?.anchorView = floatingActionButtonBinding.fabMain
@@ -1411,6 +1455,7 @@ open class DeckPicker :
                     override fun onQueryTextChange(newText: String): Boolean {
                         if (newText.isNotEmpty()) {
                             viewModel.updateDeckFilter(newText)
+                            categoryHomePanel?.filterDecks(newText)
                         } else {
                             // Ignore empty callbacks from a replaced action view.
                             searchView.post {
@@ -1421,6 +1466,7 @@ open class DeckPicker :
                                     searchView.query.isEmpty()
                                 ) {
                                     viewModel.updateDeckFilter("")
+                                    categoryHomePanel?.filterDecks("")
                                 }
                             }
                         }
@@ -1621,6 +1667,8 @@ open class DeckPicker :
     }
 
     private fun processReviewResults(resultCode: Int) {
+        val dynamicPanel = categoryHomePanel
+        if (dynamicPanel?.isActive() == true && dynamicPanel.finishCategorySession()) return
         if (resultCode == AbstractFlashcardViewer.RESULT_NO_MORE_CARDS) {
             launchCatchingTask {
                 val state = withCol { currentDeckStudyState() }
@@ -2448,6 +2496,11 @@ open class DeckPicker :
      * @see CreateDeckDialog
      */
     fun showCreateDeckDialog() {
+        val dynamicPanel = categoryHomePanel
+        if (dynamicPanel?.isActive() == true) {
+            dynamicPanel.createDeck()
+            return
+        }
         val createDeckDialog =
             CreateDeckDialog(
                 context = this@DeckPicker,
@@ -2636,6 +2689,10 @@ open class DeckPicker :
         handler: Any?,
     ) {
         lifecycleScope.launch { viewModel.refreshMenuState() }
+        // Tag-only edits can change membership without changing the native scheduling queues.
+        if (!activityPaused && !changes.studyQueues && (changes.tag || changes.note || changes.card)) {
+            categoryHomePanel?.collectionChanged()
+        }
         if (changes.studyQueues && handler !== this && handler !== viewModel) {
             if (!activityPaused) {
                 // No need to update while the activity is paused, because `onResume` calls `refreshState` that calls `updateDeckList`.

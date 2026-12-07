@@ -1,0 +1,51 @@
+name: Categories prototype Android build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [categories-v0.1]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: categories-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK
+        shell: bash
+        run: |
+          platform=$(python3 -c 'import tomllib; v = tomllib.load(open("gradle/libs.versions.toml", "rb"))["versions"]; print(v["compileSdk"] + "." + v["compileSdkMinor"])')
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          # Hosted Ubuntu runners already ship the Android SDK and licenses.
+          "$sdkmanager" "platforms;android-$platform" "platform-tools"
+      - name: Compile debug APK
+        run: ./gradlew --no-daemon --stacktrace :AnkiDroid:assemblePlayDebug
+      - name: Upload compiled but unvalidated APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: categories-debug-apk-experimental
+          path: AnkiDroid/build/outputs/apk/play/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Run category and native layout regression tests
+        run: ./gradlew --no-daemon --stacktrace :AnkiDroid:testPlayDebugUnitTest --tests 'com.ichi2.anki.categories.*' --tests 'com.ichi2.anki.DeckPickerInsetsTest'
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: categories-debug-apk
+          path: AnkiDroid/build/outputs/apk/play/debug/*.apk
+          if-no-files-found: error

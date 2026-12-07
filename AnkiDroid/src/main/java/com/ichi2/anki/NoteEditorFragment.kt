@@ -82,6 +82,9 @@ import com.ichi2.anki.OnContextAndLongClickListener.Companion.setOnContextAndLon
 import com.ichi2.anki.android.input.ShortcutGroup
 import com.ichi2.anki.android.input.ShortcutGroupProvider
 import com.ichi2.anki.android.input.shortcut
+import com.ichi2.anki.categories.CategoryRegistry
+import com.ichi2.anki.categories.ClassificationCatalog
+import com.ichi2.anki.categories.NoteCharacteristicsDialog
 import com.ichi2.anki.common.android.animationEnabled
 import com.ichi2.anki.common.android.appContext
 import com.ichi2.anki.common.annotations.NeedsTest
@@ -889,6 +892,9 @@ class NoteEditorFragment :
         requireView().findViewById<View>(R.id.CardEditorTagButton).setOnClickListener {
             Timber.i("NoteEditor:: Tags button pressed... opening tags editor")
             showTagsDialog()
+        }
+        requireView().findViewById<View>(R.id.CardEditorCharacteristicsButton).setOnClickListener {
+            showCharacteristicsDialog()
         }
         if (!addNote && currentEditedCard != null) {
             Timber.i(
@@ -1817,6 +1823,23 @@ class NoteEditorFragment :
             } else {
                 finish()
             }
+        }
+    }
+
+    private fun showCharacteristicsDialog() {
+        val initial = selectedTags.orEmpty().toList()
+        val context = requireContext()
+        launchCatchingTask {
+            val suggestions = CategoryRegistry(context).suggestions()
+            val catalog = withCol { ClassificationCatalog.fromTags(tags.all() + suggestions + initial) }
+            if (!isAdded || view == null) return@launchCatchingTask
+            NoteCharacteristicsDialog(requireContext(), catalog, initial) { updated ->
+                if (isAdded && view != null) {
+                    if (updated != selectedTags.orEmpty()) isTagsEdited = true
+                    selectedTags = updated.toMutableList()
+                    updateTags()
+                }
+            }.show()
         }
     }
 
