@@ -98,4 +98,13 @@
     <string name="category_session_recover">Return any remaining cards from the interrupted session to their original decks and clean up its temporary deck? Review history is retained.</string>
     <item type="id" name="action_category_registry" />
     <item type="id" name="action_category_session_recover" />
+    <string name="category_backup_title">Deck configuration backup</string>
+    <string name="category_backup_export">Export configuration</string>
+    <string name="category_backup_import">Import configuration</string>
+    <string name="category_backup_export_message">Copy the saved deck rules and category suggestions as JSON. No cards, media or review history are included. Keep this text somewhere safe.</string>
+    <string name="category_backup_copy">Copy JSON</string>
+    <string name="category_backup_paste">Paste configuration JSON here</string>
+    <string name="category_backup_confirm">Merge %1$d saved deck definitions and %2$d category values? Existing definitions will not be overwritten. No cards are changed.</string>
+    <string name="category_backup_error">Invalid configuration, conflicting names or IDs, or a storage error. No existing deck definitions were intentionally overwritten.</string>
+    <item type="id" name="action_category_backup" />
 </resources>
