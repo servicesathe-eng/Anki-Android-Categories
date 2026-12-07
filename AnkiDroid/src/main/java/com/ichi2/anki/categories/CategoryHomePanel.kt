@@ -19,6 +19,7 @@ import com.ichi2.anki.common.destinations.BrowserDestination
 import com.ichi2.anki.common.destinations.navigate
 import com.ichi2.anki.common.preferences.sharedPrefs
 import com.ichi2.anki.filtered.FilteredDeckOptionsFragment
+import com.ichi2.anki.libanki.DeckNameId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -44,6 +45,9 @@ internal class CategoryHomePanel(
     private val header = LinearLayout(activity)
     private val mode = Button(activity)
     private val sort = Button(activity)
+    private val presets = Button(activity)
+    private val scope = Button(activity)
+    private val secondaryHeader = LinearLayout(activity)
     private val panel = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private val status = TextView(activity).apply { setPadding(dp(16), dp(12), dp(16), dp(12)) }
     private val list =
@@ -60,18 +64,30 @@ internal class CategoryHomePanel(
     private var initialized = false
     private var busy = false
     private var loadGeneration = 0L
+    private var mutationInProgress = false
+    private var availableDecks = emptyList<DeckNameId>()
+    private var scopeName: String? = null
+    private val presetMenu = CategoryPresetMenu(activity, prefs, ::applyOrder)
+    private val tagEditor = CategoryTagEditor(activity, ::load, ::mutateTags)
 
     init {
         // Do not insert any new views into the native layout while in classic mode.
         header.addView(mode, LinearLayout.LayoutParams(0, -2, 1f))
         header.addView(sort, LinearLayout.LayoutParams(0, -2, 1f))
+        secondaryHeader.addView(presets, LinearLayout.LayoutParams(0, -2, 1f))
+        secondaryHeader.addView(scope, LinearLayout.LayoutParams(0, -2, 1f))
         panel.addView(header, LinearLayout.LayoutParams(-1, -2))
+        panel.addView(secondaryHeader, LinearLayout.LayoutParams(-1, -2))
         panel.addView(status, LinearLayout.LayoutParams(-1, -2))
         panel.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
         mode.setText(R.string.category_normal_decks)
         sort.setText(R.string.category_sort)
+        presets.setText(R.string.category_presets)
+        scope.setText(R.string.category_scope)
         mode.setOnClickListener { setMode(false) }
         sort.setOnClickListener { if (!busy) chooseOrder(emptyList()) }
+        presets.setOnClickListener { if (!busy) presetMenu.open(axes, order) }
+        scope.setOnClickListener { if (!busy) chooseScope() }
         list.setOnItemClickListener { _, _, index, _ ->
             if (!busy) {
                 rows.getOrNull(index)?.let { row ->
@@ -90,7 +106,7 @@ internal class CategoryHomePanel(
         if (!initialized) {
             initialized = true
             if (prefs.getBoolean(KEY_MODE, false)) setMode(true)
-        } else if (active) {
+        } else if (active && !mutationInProgress) {
             refresh()
         }
     }
@@ -100,7 +116,7 @@ internal class CategoryHomePanel(
     }
 
     private fun setMode(enabled: Boolean) {
-        if (active == enabled) return
+        if (active == enabled || mutationInProgress) return
         active = enabled
         prefs.edit { putBoolean(KEY_MODE, enabled) }
         if (enabled) {
@@ -117,30 +133,82 @@ internal class CategoryHomePanel(
         }
     }
 
-    private fun refresh() =
-        load {
-            val fresh = withCol { CategoryIndex.fromTags(tags.all()) }
-            val saved = readOrder()
-            val resolved = saved.mapNotNull { name -> fresh.firstOrNull { it.label.equals(name, true) } }.distinct()
-            val chosen = resolved.ifEmpty { fresh.take(1) }
-            val root = if (chosen.isEmpty()) emptyList() else loadRows(chosen, emptyList())
-            currentCoroutineContext().ensureActive()
-            axes = fresh
-            order = chosen
-            expanded.clear()
-            rows = root.toMutableList()
-            render()
+    private fun refresh() = load { reload() }
+
+    private suspend fun reload() {
+        val (fresh, decks) =
+            withCol {
+                CategoryIndex.fromTags(tags.all()) to this.decks.allNamesAndIds(includeFiltered = false)
+            }
+        val saved = readOrder()
+        val resolved = saved.mapNotNull { name -> fresh.firstOrNull { it.label.equals(name, true) } }.distinct()
+        val chosen = resolved.ifEmpty { fresh.take(1) }
+        val selectedId = prefs.getLong(KEY_SCOPE, 0)
+        val selectedDeck = decks.firstOrNull { it.id == selectedId }
+        // Do not silently widen a previously scoped bulk operation if its original deck was deleted.
+        val root =
+            if (chosen.isEmpty() || (selectedId != 0L && selectedDeck == null)) {
+                emptyList()
+            } else {
+                loadRows(chosen, emptyList(), selectedDeck?.name)
+            }
+        currentCoroutineContext().ensureActive()
+        availableDecks = decks
+        scopeName = selectedDeck?.name
+        axes = fresh
+        order = chosen
+        expanded.clear()
+        rows = root.toMutableList()
+        render()
+        if (selectedId != 0L && selectedDeck == null) {
+            status.setText(R.string.category_scope_missing)
         }
+    }
+
+    private fun chooseScope() {
+        val choices = availableDecks
+        val labels = listOf(activity.getString(R.string.category_scope_all)) + choices.map { it.name }
+        AlertDialog
+            .Builder(activity)
+            .setTitle(R.string.category_scope)
+            .setItems(labels.toTypedArray()) { _, index ->
+                val id = if (index == 0) 0L else choices[index - 1].id
+                prefs.edit { putLong(KEY_SCOPE, id) }
+                refresh()
+            }.setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun mutateTags(operation: suspend () -> Int) {
+        if (busy || !active) return
+        mutationInProgress = true
+        mode.isEnabled = false
+        load {
+            try {
+                val count = operation()
+                reload()
+                AlertDialog
+                    .Builder(activity)
+                    .setMessage(activity.getString(R.string.category_changed, count))
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+            } finally {
+                mutationInProgress = false
+                mode.isEnabled = true
+            }
+        }
+    }
 
     private suspend fun loadRows(
         selected: List<CategoryAxis>,
         path: List<CategoryValue>,
+        deckName: String? = scopeName,
     ): List<Row> =
         withCol {
             val axis = selected.getOrNull(path.size) ?: return@withCol emptyList()
             axis.values.mapNotNull { value ->
                 val next = path + value
-                val query = categoryQuery(next)
+                val query = categoryQuery(next, deckName)
                 val counts = categoryCounts(query)
                 if (counts.total == 0) null else Row(next, query, counts)
             }
@@ -176,6 +244,7 @@ internal class CategoryHomePanel(
                 rows.isEmpty() -> activity.getString(R.string.category_no_groups)
                 else -> activity.getString(R.string.category_home_order, order.joinToString(" → ") { it.label })
             }
+        scope.text = scopeName ?: activity.getString(R.string.category_scope_all)
         val labels =
             rows.map { row ->
                 val marker =
@@ -242,25 +311,59 @@ internal class CategoryHomePanel(
         }
 
     private fun actions(row: Row) {
+        val source = row.path.last().tag
+        val editable = "::" in source && CategoryTagInput.isLiteral(source)
         val options =
-            arrayOf(
-                activity.getString(R.string.category_view_cards, row.counts.total),
-                activity.getString(R.string.category_study),
-            )
+            buildList {
+                add(activity.getString(R.string.category_view_cards, row.counts.total))
+                add(activity.getString(R.string.category_study))
+                add(activity.getString(R.string.category_assign))
+                if (editable) {
+                    add(activity.getString(R.string.category_rename))
+                    add(activity.getString(R.string.category_remove))
+                }
+            }
         AlertDialog
             .Builder(activity)
             .setTitle(row.path.joinToString(" / ") { it.label })
-            .setItems(options) { _, index ->
-                if (index == 0) {
-                    with(activity) { navigate(BrowserDestination.Search(query = row.query, allDecks = true)) }
-                } else {
-                    confirmStudy(row)
+            .setItems(options.toTypedArray()) { _, index ->
+                when (index) {
+                    0 -> with(activity) { navigate(BrowserDestination.Search(query = row.query, allDecks = true)) }
+                    1 -> chooseStudy(row)
+                    2 -> tagEditor.assign(row.query)
+                    3 -> tagEditor.rename(source)
+                    4 -> tagEditor.remove(source)
                 }
             }.setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
-    private fun confirmStudy(row: Row) {
+    private fun chooseStudy(row: Row) {
+        val choices =
+            arrayOf(
+                activity.getString(R.string.category_study_both),
+                activity.getString(R.string.category_study_due, row.counts.due),
+                activity.getString(R.string.category_study_new, row.counts.new),
+            )
+        AlertDialog
+            .Builder(activity)
+            .setTitle(R.string.category_study)
+            .setItems(choices) { _, index ->
+                val filter =
+                    when (index) {
+                        1 -> "is:due"
+                        2 -> "is:new"
+                        else -> "(is:due OR is:new)"
+                    }
+                confirmStudy(row, filter)
+            }.setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun confirmStudy(
+        row: Row,
+        filter: String,
+    ) {
         AlertDialog
             .Builder(activity)
             .setTitle(R.string.category_study)
@@ -270,7 +373,7 @@ internal class CategoryHomePanel(
                 val intent =
                     FilteredDeckOptionsFragment.getIntent(
                         activity,
-                        search = "${row.query} (is:due OR is:new)",
+                        search = "${row.query} $filter -is:suspended -is:buried -deck:filtered",
                     )
                 activity.startActivity(intent)
             }.show()
@@ -281,6 +384,8 @@ internal class CategoryHomePanel(
         job?.cancel()
         busy = true
         sort.isEnabled = false
+        presets.isEnabled = false
+        scope.isEnabled = false
         status.setText(R.string.category_loading)
         job =
             activity.lifecycleScope.launch {
@@ -290,6 +395,7 @@ internal class CategoryHomePanel(
                     throw cancelled
                 } catch (error: Exception) {
                     if (generation == loadGeneration) {
+                        // A failed operation must not leave a stale clickable group.
                         rows.clear()
                         expanded.clear()
                         render()
@@ -299,6 +405,8 @@ internal class CategoryHomePanel(
                     if (generation == loadGeneration) {
                         busy = false
                         sort.isEnabled = true
+                        presets.isEnabled = true
+                        scope.isEnabled = true
                     }
                 }
             }
@@ -309,5 +417,6 @@ internal class CategoryHomePanel(
     private companion object {
         const val KEY_MODE = "categories_home_mode_v1"
         const val KEY_ORDER = "categories_axis_order_v1"
+        const val KEY_SCOPE = "categories_deck_scope_v1"
     }
 }
