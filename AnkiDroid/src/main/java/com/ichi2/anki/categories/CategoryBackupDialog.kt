@@ -7,7 +7,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
-import androidx.core.content.edit
 import com.ichi2.anki.AnkiDroidApp
 import com.ichi2.anki.DeckPicker
 import com.ichi2.anki.R
@@ -27,7 +26,7 @@ internal class CategoryBackupDialog(
             .setItems(
                 arrayOf(activity.getString(R.string.category_backup_export), activity.getString(R.string.category_backup_import)),
             ) { _, index ->
-                if (index == 0) export() else import()
+                if (index == 0) exportBackup() else importBackup()
             }.setNegativeButton(android.R.string.cancel, null)
             .show()
     }
@@ -38,7 +37,7 @@ internal class CategoryBackupDialog(
             CategoryRegistry(activity).registered(),
         )
 
-    private fun export() {
+    private fun exportBackup() {
         val raw = try {
             current().encode()
         } catch (_: Exception) {
@@ -56,7 +55,7 @@ internal class CategoryBackupDialog(
             }.show()
     }
 
-    private fun import() {
+    private fun importBackup() {
         val input =
             EditText(activity).apply {
                 setHint(R.string.category_backup_paste)
@@ -86,10 +85,12 @@ internal class CategoryBackupDialog(
                 .setPositiveButton(android.R.string.ok) { _, _ ->
                     try {
                         val merged = current().merge(incoming)
-                        prefs.edit(commit = true) {
-                            putString(CategoryBackup.DECKS_KEY, DynamicDecks.encode(merged.decks))
-                            putString(CategoryBackup.REGISTRY_KEY, JSONArray(merged.tags).toString())
-                        }
+                        check(
+                            prefs.edit()
+                                .putString(CategoryBackup.DECKS_KEY, DynamicDecks.encode(merged.decks))
+                                .putString(CategoryBackup.REGISTRY_KEY, JSONArray(merged.tags).toString())
+                                .commit(),
+                        )
                         dialog.dismiss()
                         onChanged()
                     } catch (_: Exception) {
