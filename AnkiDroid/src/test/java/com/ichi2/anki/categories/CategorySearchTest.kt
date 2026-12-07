@@ -36,7 +36,7 @@ class CategorySearchTest : RobolectricTest() {
         front: String,
         vararg tags: String,
     ) {
-        val note = col.newNote()
+        val note = col.newNote(col.notetypes.byName("Basic")!!)
         note.setField(0, front)
         note.setField(1, "translation")
         tags.forEach(note::addTag)
