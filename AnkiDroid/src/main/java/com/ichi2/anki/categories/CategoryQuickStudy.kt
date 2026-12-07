@@ -17,12 +17,12 @@ internal fun Collection.createCategorySession(
 ): OpChangesWithId {
     require(query.isNotBlank())
     require(limit in 1..100)
-    val name = "Categories - " + UUID.randomUUID().toString().take(12)
-    check(decks.idForName(name) == null)
+    val sessionName = "Categories - " + UUID.randomUUID().toString().take(12)
+    check(decks.idForName(sessionName) == null)
     val request =
         filteredDeckForUpdate {
             id = 0
-            this.name = name
+            name = sessionName
             allowEmpty = false
             config =
                 filtered {
