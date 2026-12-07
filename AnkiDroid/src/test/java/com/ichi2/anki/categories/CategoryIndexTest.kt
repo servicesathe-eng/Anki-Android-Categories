@@ -41,6 +41,7 @@ class CategoryIndexTest {
     @Test
     fun emptyAndNestedTags() {
         assertTrue(CategoryIndex.fromTags(emptyList()).isEmpty())
-        assertEquals("A::B", CategoryIndex.fromTags(listOf("A::B::C", "A::B::D")).single().values.single().tag)
+        val axis = CategoryIndex.fromTags(listOf("A::B::C", "A::B::D")).single()
+        assertEquals("A::B", axis.values.single().tag)
     }
 }
