@@ -11,7 +11,6 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
-import anki.search.searchNode
 import com.ichi2.anki.AnkiDroidApp
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.DeckPicker
@@ -36,9 +35,7 @@ internal class CategoryHomePanel(
     private data class Row(
         val path: List<CategoryValue>,
         val query: String,
-        val count: Int,
-        val newCount: Int,
-        val dueCount: Int,
+        val counts: CategoryCounts,
     )
 
     private val prefs = AnkiDroidApp.wrapForActiveProfile(activity).sharedPrefs()
@@ -143,20 +140,9 @@ internal class CategoryHomePanel(
             val axis = selected.getOrNull(path.size) ?: return@withCol emptyList()
             axis.values.mapNotNull { value ->
                 val next = path + value
-                val query = buildSearchString(CategoryIndex.selectedTags(next).map { tag -> searchNode { this.tag = tag } })
-                val count = findCards(query).size
-                if (count == 0) {
-                    null
-                } else {
-                    val eligible = "$query -is:suspended -is:buried -deck:filtered"
-                    Row(
-                        next,
-                        query,
-                        count,
-                        findCards("$eligible is:new").size,
-                        findCards("$eligible is:due").size,
-                    )
-                }
+                val query = categoryQuery(next)
+                val counts = categoryCounts(query)
+                if (counts.total == 0) null else Row(next, query, counts)
             }
         }
 
@@ -202,9 +188,9 @@ internal class CategoryHomePanel(
                     activity.getString(
                         R.string.category_group_details,
                         row.path.last().label,
-                        row.count,
-                        row.newCount,
-                        row.dueCount,
+                        row.counts.total,
+                        row.counts.new,
+                        row.counts.due,
                     )
             }
         val oldPosition = list.firstVisiblePosition
@@ -258,7 +244,7 @@ internal class CategoryHomePanel(
     private fun actions(row: Row) {
         val options =
             arrayOf(
-                activity.getString(R.string.category_view_cards, row.count),
+                activity.getString(R.string.category_view_cards, row.counts.total),
                 activity.getString(R.string.category_study),
             )
         AlertDialog
