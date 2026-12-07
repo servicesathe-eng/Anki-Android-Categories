@@ -76,6 +76,9 @@ class DynamicDeckIntegrationTest : RobolectricTest() {
         val work = requireNotNull(col.classificationQuery(catalog, listOf(ClassificationLayer("Theme", "Theme::Work"))))
         assertEquals(1, col.categoryCounts(level).new)
         assertEquals(1, col.categoryCounts(work).new)
+        val snapshot = col.categoryCountSnapshot()
+        assertEquals(col.categoryCounts(level), snapshot.counts(col.findCards(level)))
+        assertEquals(col.categoryCounts(work), snapshot.counts(col.findCards(work)))
 
         val session = col.createCategorySession("$level is:new", 1).id
         val ref = CategorySessionRef(session, requireNotNull(col.decks.nameIfExists(session)), original)
@@ -101,6 +104,9 @@ class DynamicDeckIntegrationTest : RobolectricTest() {
         assertEquals(0, col.categoryCounts(work).new)
         assertEquals(1, col.categoryCounts(level).total)
         assertEquals(1, col.categoryCounts(work).total)
+        val afterSnapshot = col.categoryCountSnapshot()
+        assertEquals(col.categoryCounts(level), afterSnapshot.counts(col.findCards(level)))
+        assertEquals(col.categoryCounts(work), afterSnapshot.counts(col.findCards(work)))
         assertFalse(col.ownsCategorySession(CategorySessionRef(original, "Chinese", original)))
     }
 }
