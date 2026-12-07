@@ -22,8 +22,7 @@ internal object CategoryTagInput {
         return parts.map { component(it) ?: return null }.joinToString("::")
     }
 
-    fun isLiteral(tag: String): Boolean =
-        tag.split("::").all { component(it) == it }
+    fun isLiteral(tag: String): Boolean = tag.split("::").all { component(it) == it }
 }
 
 internal fun Collection.assignCategory(
@@ -47,7 +46,7 @@ internal fun Collection.renameCategory(
     val old = requireNotNull(TagName.build(source))
     val target = requireNotNull(TagName.build(destination))
     require(old != target)
-    require(tags.all().mapNotNull(TagName::build).none { it.isSameOrDescendantOf(target) })
+    require(tags.all().mapNotNull { TagName.build(it) }.none { it.isSameOrDescendantOf(target) })
     return tags.rename(source, destination)
 }
 
