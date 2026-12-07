@@ -81,7 +81,7 @@ private class CategoryDeckNavigator(private val activity: DeckPicker) {
         }
         page.query?.let { query ->
             row(activity.getString(R.string.category_view_cards, page.count ?: 0)) {
-                activity.navigate(BrowserDestination.Search(query = query, allDecks = true))
+                with(activity) { navigate(BrowserDestination.Search(query = query, allDecks = true)) }
             }
             if ((page.count ?: 0) > 0) {
                 row(activity.getString(R.string.category_study)) { openStudy(query) }
