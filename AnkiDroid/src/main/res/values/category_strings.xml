@@ -14,4 +14,8 @@
     <string name="category_study_warning">Open the standard filtered-deck builder with due and new cards. Enable rescheduling to update your normal progress. Cards are temporarily moved until the filtered deck is emptied. Check the limit and any second filter before building.</string>
     <string name="category_error">Cannot open categories: %1$s</string>
     <item type="id" name="action_virtual_categories" />
+    <string name="category_normal_decks">Decks</string>
+    <string name="category_sort">Sort by…</string>
+    <string name="category_home_order">%1$s — tap to expand, hold to study or browse.</string>
+    <string name="category_loading">Loading categories…</string>
 </resources>
