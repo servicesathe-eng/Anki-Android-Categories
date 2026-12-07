@@ -19,7 +19,7 @@ internal class CategoryRegistry(context: Context) {
     }
 
     fun suggestions(): List<String> {
-        val decks = DynamicDecks.decode(prefs.getString("dynamic_decks_v1", "[]") ?: "[]")
+        val decks = DynamicDecks.decode(prefs.getString(CategoryBackup.DECKS_KEY, "[]") ?: "[]")
         val fromDecks =
             decks.flatMap { deck ->
                 deck.layers.filterNot { it.axis.equals(ClassificationCatalog.HSK, true) }.map { it.value }
@@ -45,7 +45,7 @@ internal class CategoryRegistry(context: Context) {
     }
 
     private companion object {
-        const val KEY = "category_registry_v1"
+        const val KEY = CategoryBackup.REGISTRY_KEY
     }
 }
 
