@@ -21,23 +21,18 @@ import com.ichi2.anki.common.destinations.BrowserDestination
 import com.ichi2.anki.common.destinations.navigate
 import com.ichi2.anki.common.preferences.sharedPrefs
 import com.ichi2.anki.filtered.FilteredDeckOptionsFragment
-import com.ichi2.anki.libanki.DeckNameId
 import com.ichi2.anki.observability.undoableOp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
-import org.json.JSONArray
-import org.json.JSONException
 import java.util.Locale
 
-/** Alternative home list. All grouping is read-only and loaded one level at a time. */
+/** Main study screen: successive independent criteria, not virtual deck trees. */
 internal class CategoryHomePanel(
     private val activity: DeckPicker,
 ) {
     private data class Row(
-        val path: List<CategoryValue>,
         val query: String,
         val counts: CategoryCounts,
     )
@@ -45,78 +40,84 @@ internal class CategoryHomePanel(
     private val prefs = AnkiDroidApp.wrapForActiveProfile(activity).sharedPrefs()
     private val original = activity.deckPickerBinding.pullToSyncWrapper
     private val parent = original.parent as LinearLayout
-    private val header = LinearLayout(activity)
-    private val mode = Button(activity)
-    private val sort = Button(activity)
-    private val presets = Button(activity)
-    private val scope = Button(activity)
-    private val secondaryHeader = LinearLayout(activity)
     private val panel = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-    private val status = TextView(activity).apply { setPadding(dp(16), dp(12), dp(16), dp(12)) }
-    private val list =
-        ListView(activity).apply {
-            clipToPadding = false
-            setPadding(0, 0, 0, dp(112))
+    private val heading =
+        TextView(activity).apply {
+            setText(R.string.classification_heading)
+            setTextAppearance(android.R.style.TextAppearance_Material_Title)
+            setPadding(dp(16), dp(12), dp(16), dp(8))
         }
-    private var rows = mutableListOf<Row>()
-    private val expanded = mutableSetOf<List<CategoryValue>>()
-    private var axes = emptyList<CategoryAxis>()
-    private var order = emptyList<CategoryAxis>()
+    private val status = TextView(activity).apply { setPadding(dp(16), dp(12), dp(16), dp(12)) }
+    private val list = ListView(activity)
+    private val add = Button(activity)
+    private val presets = Button(activity)
+    private val studyButton = Button(activity)
+    private val browse = Button(activity)
+    private val actionsButton = Button(activity)
+    private var catalog = ClassificationCatalog(emptyList(), emptyMap())
+    private var layers = emptyList<ClassificationLayer>()
+    private var result: Row? = null
     private var job: Job? = null
     private var active = false
     private var initialized = false
     private var busy = false
-    private var loadGeneration = 0L
     private var mutationInProgress = false
-    private var availableDecks = emptyList<DeckNameId>()
-    private var scopeName: String? = null
-    private val presetMenu = CategoryPresetMenu(activity, prefs, ::applyOrder)
+    private var loadGeneration = 0L
+    private val favorites = ClassificationFavorites(activity, prefs, ::applyLayers)
     private val tagEditor = CategoryTagEditor(activity, ::load, ::mutateTags)
 
     init {
-        // Do not insert any new views into the native layout while in classic mode.
-        header.addView(mode, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(sort, LinearLayout.LayoutParams(0, -2, 1f))
-        secondaryHeader.addView(presets, LinearLayout.LayoutParams(0, -2, 1f))
-        secondaryHeader.addView(scope, LinearLayout.LayoutParams(0, -2, 1f))
-        panel.addView(header, LinearLayout.LayoutParams(-1, -2))
-        panel.addView(secondaryHeader, LinearLayout.LayoutParams(-1, -2))
-        panel.addView(status, LinearLayout.LayoutParams(-1, -2))
+        panel.addView(heading, LinearLayout.LayoutParams(-1, -2))
         panel.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
-        mode.setText(R.string.category_normal_decks)
-        sort.setText(R.string.category_sort)
+        val filterButtons = LinearLayout(activity)
+        filterButtons.addView(add, LinearLayout.LayoutParams(0, -2, 1f))
+        filterButtons.addView(presets, LinearLayout.LayoutParams(0, -2, 1f))
+        panel.addView(filterButtons, LinearLayout.LayoutParams(-1, -2))
+        panel.addView(status, LinearLayout.LayoutParams(-1, -2))
+        val studyButtons = LinearLayout(activity)
+        studyButtons.addView(browse, LinearLayout.LayoutParams(0, -2, 1f))
+        studyButtons.addView(studyButton, LinearLayout.LayoutParams(0, -2, 1f))
+        panel.addView(studyButtons, LinearLayout.LayoutParams(-1, -2))
+        panel.addView(actionsButton, LinearLayout.LayoutParams(-1, -2))
+        // Preserve the native floating add button and system navigation clearance.
+        panel.setPadding(0, 0, 0, dp(112))
+        add.setText(R.string.classification_add)
         presets.setText(R.string.category_presets)
-        scope.setText(R.string.category_scope)
-        mode.setOnClickListener { setMode(false) }
-        sort.setOnClickListener { if (!busy) chooseOrder(emptyList()) }
-        presets.setOnClickListener { if (!busy) presetMenu.open(axes, order) }
-        scope.setOnClickListener { if (!busy) chooseScope() }
+        browse.setText(R.string.classification_browse)
+        studyButton.setText(R.string.category_study)
+        actionsButton.setText(R.string.classification_manage)
+        add.setOnClickListener { if (!busy) chooseAxis(layers.size) }
+        presets.setOnClickListener { if (!busy) favorites.open(layers) }
         list.setOnItemClickListener { _, _, index, _ ->
+            if (!busy && index in layers.indices) editLayer(index)
+        }
+        studyButton.setOnClickListener { if (!busy) result?.let(::chooseStudy) }
+        browse.setOnClickListener {
             if (!busy) {
-                rows.getOrNull(index)?.let { row ->
-                    if (row.path.size < order.size) toggle(row) else actions(row)
+                result?.let { row ->
+                    with(activity) { navigate(BrowserDestination.Search(query = row.query, allDecks = true)) }
                 }
             }
         }
-        list.setOnItemLongClickListener { _, _, index, _ ->
-            if (!busy) rows.getOrNull(index)?.let(::actions)
-            true
-        }
+        actionsButton.setOnClickListener { if (!busy) showManagement() }
+        updateControls()
     }
 
-    /** Called after the native collection is loaded. */
+    /** Default to classification, except when the user explicitly chooses maintenance mode. */
     fun collectionChanged() {
         if (!initialized) {
             initialized = true
-            if (prefs.getBoolean(KEY_MODE, false)) setMode(true)
+            if (prefs.getBoolean(KEY_MODE, true)) setMode(true)
         } else if (active && !mutationInProgress) {
             refresh()
         }
     }
 
-    fun open() {
-        if (initialized) setMode(true)
+    fun toggleMode() {
+        if (initialized) setMode(!active)
     }
+
+    fun isActive(): Boolean = active
 
     private fun setMode(enabled: Boolean) {
         if (active == enabled || mutationInProgress) return
@@ -130,54 +131,183 @@ internal class CategoryHomePanel(
             loadGeneration++
             job?.cancel()
             busy = false
-            sort.isEnabled = true
+            result = null
             parent.removeView(panel)
             original.isVisible = true
         }
+        activity.invalidateOptionsMenu()
     }
 
     private fun refresh() = load { reload() }
 
     private suspend fun reload() {
-        val (fresh, decks) =
+        val selected = ClassificationState.decode(prefs.getString(KEY_LAYERS, "[]") ?: "[]")
+        val (fresh, row) =
             withCol {
-                CategoryIndex.fromTags(tags.all()) to this.decks.allNamesAndIds(includeFiltered = false)
-            }
-        val saved = readOrder()
-        val resolved = saved.mapNotNull { name -> fresh.firstOrNull { it.label.equals(name, true) } }.distinct()
-        val chosen = resolved.ifEmpty { fresh.take(1) }
-        val selectedId = prefs.getLong(KEY_SCOPE, 0)
-        val selectedDeck = decks.firstOrNull { it.id == selectedId }
-        // Do not silently widen a previously scoped bulk operation if its original deck was deleted.
-        val root =
-            if (chosen.isEmpty() || (selectedId != 0L && selectedDeck == null)) {
-                emptyList()
-            } else {
-                loadRows(chosen, emptyList(), selectedDeck?.name)
+                val newCatalog = ClassificationCatalog.fromTags(tags.all())
+                val query = classificationQuery(newCatalog, selected)
+                newCatalog to query?.let { Row(it, categoryCounts(it)) }
             }
         currentCoroutineContext().ensureActive()
-        availableDecks = decks
-        scopeName = selectedDeck?.name
-        axes = fresh
-        order = chosen
-        expanded.clear()
-        rows = root.toMutableList()
+        catalog = fresh
+        layers = selected
+        result = row
         render()
-        if (selectedId != 0L && selectedDeck == null) {
-            status.setText(R.string.category_scope_missing)
+    }
+
+    private fun availableAxes(index: Int): List<String> {
+        val used = layers.filterIndexed { position, _ -> position != index }.map { it.axis.lowercase(Locale.ROOT) }
+        return (listOf(ClassificationCatalog.HSK) + catalog.axes.map { it.label }).filterNot { it.lowercase(Locale.ROOT) in used }
+    }
+
+    private fun chooseAxis(index: Int) {
+        val axes = availableAxes(index)
+        if (axes.isEmpty()) return
+        AlertDialog
+            .Builder(activity)
+            .setTitle(activity.getString(R.string.classification_layer, index + 1))
+            .setItems(axes.toTypedArray()) { _, position -> chooseValue(index, axes[position]) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun chooseValue(
+        index: Int,
+        axis: String,
+    ) {
+        if (axis == ClassificationCatalog.HSK) {
+            val modes = HskComparison.entries
+            AlertDialog
+                .Builder(activity)
+                .setTitle(R.string.classification_hsk_comparison)
+                .setItems(modes.map(::comparisonLabel).toTypedArray()) { _, position ->
+                    val mode = modes[position]
+                    AlertDialog
+                        .Builder(activity)
+                        .setTitle(R.string.classification_hsk_level)
+                        .setItems((1..9).map { "HSK $it" }.toTypedArray()) { _, level ->
+                            setLayer(index, ClassificationLayer(axis, (level + 1).toString(), mode))
+                        }.setNegativeButton(android.R.string.cancel, null)
+                        .show()
+                }.setNegativeButton(android.R.string.cancel, null)
+                .show()
+        } else {
+            val values = catalog.axes.firstOrNull { it.label == axis }?.values.orEmpty()
+            if (values.isEmpty()) return
+            AlertDialog
+                .Builder(activity)
+                .setTitle(axis)
+                .setItems(values.map { it.label }.toTypedArray()) { _, position ->
+                    setLayer(index, ClassificationLayer(axis, values[position].tag))
+                }.setNegativeButton(android.R.string.cancel, null)
+                .show()
         }
     }
 
-    private fun chooseScope() {
-        val choices = availableDecks
-        val labels = listOf(activity.getString(R.string.category_scope_all)) + choices.map { it.name }
+    private fun comparisonLabel(mode: HskComparison): String =
+        activity.getString(
+            when (mode) {
+                HskComparison.EXACT -> R.string.classification_exact
+                HskComparison.AT_LEAST -> R.string.classification_minimum
+                HskComparison.AT_MOST -> R.string.classification_maximum
+            },
+        )
+
+    private fun setLayer(
+        index: Int,
+        layer: ClassificationLayer,
+    ) {
+        val updated = layers.toMutableList()
+        if (index == updated.size) updated.add(layer) else updated[index] = layer
+        applyLayers(updated)
+    }
+
+    private fun editLayer(index: Int) {
+        val labels = mutableListOf<String>()
+        val actions = mutableListOf<() -> Unit>()
+        fun option(
+            resource: Int,
+            action: () -> Unit,
+        ) {
+            labels.add(activity.getString(resource))
+            actions.add(action)
+        }
+
+        option(R.string.classification_change) { chooseAxis(index) }
+        if (index > 0) option(R.string.classification_up) { move(index, index - 1) }
+        if (index < layers.lastIndex) option(R.string.classification_down) { move(index, index + 1) }
+        option(R.string.classification_remove) { applyLayers(layers.filterIndexed { position, _ -> position != index }) }
         AlertDialog
             .Builder(activity)
-            .setTitle(R.string.category_scope)
-            .setItems(labels.toTypedArray()) { _, index ->
-                val id = if (index == 0) 0L else choices[index - 1].id
-                prefs.edit { putLong(KEY_SCOPE, id) }
-                refresh()
+            .setTitle(activity.getString(R.string.classification_layer, index + 1))
+            .setItems(labels.toTypedArray()) { _, position -> actions[position]() }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun move(
+        from: Int,
+        to: Int,
+    ) {
+        val updated = layers.toMutableList()
+        updated.add(to, updated.removeAt(from))
+        applyLayers(updated)
+    }
+
+    private fun applyLayers(selected: List<ClassificationLayer>) {
+        prefs.edit { putString(KEY_LAYERS, ClassificationState.encode(selected)) }
+        refresh()
+    }
+
+    private fun render() {
+        val labels =
+            layers.mapIndexed { index, layer ->
+                val value =
+                    if (layer.axis == ClassificationCatalog.HSK) {
+                        comparisonLabel(layer.comparison) + " HSK " + layer.value
+                    } else {
+                        layer.value.substringAfter("::")
+                    }
+                activity.getString(R.string.classification_layer_label, index + 1, layer.axis, value)
+            }
+        list.adapter = ArrayAdapter(activity, android.R.layout.simple_list_item_1, labels)
+        val counts = result?.counts ?: CategoryCounts(0, 0, 0)
+        status.text =
+            activity.getString(R.string.classification_counts, counts.total, counts.new, counts.due) +
+                if (layers.isEmpty()) "\n" + activity.getString(R.string.classification_unfiltered) else ""
+        updateControls()
+    }
+
+    private fun updateControls() {
+        val counts = result?.counts
+        add.isEnabled = !busy && availableAxes(layers.size).isNotEmpty()
+        presets.isEnabled = !busy
+        browse.isEnabled = !busy && (counts?.total ?: 0) > 0
+        studyButton.isEnabled = !busy && ((counts?.new ?: 0) > 0 || (counts?.due ?: 0) > 0)
+        actionsButton.isEnabled = !busy && layers.isNotEmpty() && (counts?.total ?: 0) > 0
+    }
+
+    private fun showManagement() {
+        val row = result ?: return
+        val source = layers.lastOrNull()?.takeUnless { it.axis == ClassificationCatalog.HSK }?.value
+        val editable = source != null && "::" in source && CategoryTagInput.isLiteral(source)
+        val options =
+            buildList {
+                add(activity.getString(R.string.category_assign))
+                if (editable) {
+                    add(activity.getString(R.string.category_rename))
+                    add(activity.getString(R.string.category_remove))
+                }
+            }
+        AlertDialog
+            .Builder(activity)
+            .setTitle(R.string.classification_manage)
+            .setItems(options.toTypedArray()) { _, index ->
+                when (index) {
+                    0 -> tagEditor.assign(row.query)
+                    1 -> source?.let(tagEditor::rename)
+                    2 -> source?.let(tagEditor::remove)
+                }
             }.setNegativeButton(android.R.string.cancel, null)
             .show()
     }
@@ -185,7 +315,6 @@ internal class CategoryHomePanel(
     private fun mutateTags(operation: suspend () -> Int) {
         if (busy || !active) return
         mutationInProgress = true
-        mode.isEnabled = false
         load {
             try {
                 val count = operation()
@@ -197,148 +326,8 @@ internal class CategoryHomePanel(
                     .show()
             } finally {
                 mutationInProgress = false
-                mode.isEnabled = true
             }
         }
-    }
-
-    private suspend fun loadRows(
-        selected: List<CategoryAxis>,
-        path: List<CategoryValue>,
-        deckName: String? = scopeName,
-    ): List<Row> =
-        withCol {
-            val axis = selected.getOrNull(path.size) ?: return@withCol emptyList()
-            axis.values.mapNotNull { value ->
-                val next = path + value
-                val query = categoryQuery(next, deckName)
-                val counts = categoryCounts(query)
-                if (counts.total == 0) null else Row(next, query, counts)
-            }
-        }
-
-    private fun toggle(row: Row) {
-        if (row.path in expanded) {
-            rows.removeAll { it.path.size > row.path.size && it.path.take(row.path.size) == row.path }
-            expanded.removeAll { it.size >= row.path.size && it.take(row.path.size) == row.path }
-            render()
-        } else {
-            load {
-                val children = loadRows(order, row.path)
-                currentCoroutineContext().ensureActive()
-                val position = rows.indexOf(row)
-                if (position < 0) return@load
-                if (children.isEmpty()) {
-                    render()
-                    actions(row)
-                } else {
-                    expanded.add(row.path)
-                    rows.addAll(position + 1, children)
-                    render()
-                }
-            }
-        }
-    }
-
-    private fun render() {
-        status.text =
-            when {
-                axes.isEmpty() -> activity.getString(R.string.category_empty)
-                rows.isEmpty() -> activity.getString(R.string.category_no_groups)
-                else -> activity.getString(R.string.category_home_order, order.joinToString(" → ") { it.label })
-            }
-        scope.text = scopeName ?: activity.getString(R.string.category_scope_all)
-        val labels =
-            rows.map { row ->
-                val marker =
-                    when {
-                        row.path in expanded -> "▼ "
-                        row.path.size < order.size -> "▶ "
-                        else -> "• "
-                    }
-                "    ".repeat(row.path.size - 1) + marker +
-                    activity.getString(
-                        R.string.category_group_details,
-                        row.path.last().label,
-                        row.counts.total,
-                        row.counts.new,
-                        row.counts.due,
-                    )
-            }
-        val oldPosition = list.firstVisiblePosition
-        val top = list.getChildAt(0)?.top ?: 0
-        list.adapter = ArrayAdapter(activity, android.R.layout.simple_list_item_1, labels)
-        if (labels.isNotEmpty()) list.setSelectionFromTop(oldPosition.coerceIn(0, labels.lastIndex), top)
-    }
-
-    private fun chooseOrder(selected: List<CategoryAxis>) {
-        val remaining = axes.filterNot { it in selected }
-        if (remaining.isEmpty() && selected.isNotEmpty()) {
-            applyOrder(selected)
-            return
-        }
-        val labels =
-            remaining.map { it.label } +
-                if (selected.isNotEmpty()) listOf(activity.getString(R.string.category_show_groups)) else emptyList()
-        if (labels.isEmpty()) return
-        val title =
-            if (selected.isEmpty()) {
-                activity.getString(R.string.category_choose_order)
-            } else {
-                activity.getString(R.string.category_order_so_far, selected.joinToString(" → ") { it.label })
-            }
-        AlertDialog
-            .Builder(activity)
-            .setTitle(title)
-            .setItems(labels.toTypedArray()) { _, index ->
-                if (index == remaining.size) applyOrder(selected) else chooseOrder(selected + remaining[index])
-            }.setNegativeButton(android.R.string.cancel, null)
-            .apply {
-                if (selected.isNotEmpty()) {
-                    setNeutralButton(R.string.category_back) { _, _ -> chooseOrder(selected.dropLast(1)) }
-                }
-            }.show()
-    }
-
-    private fun applyOrder(selected: List<CategoryAxis>) {
-        prefs.edit { putString(KEY_ORDER, JSONArray(selected.map { it.label }).toString()) }
-        refresh()
-    }
-
-    private fun readOrder(): List<String> =
-        try {
-            val value = JSONArray(prefs.getString(KEY_ORDER, "[]") ?: "[]")
-            (0 until value.length()).map { value.getString(it) }.distinctBy { it.lowercase(Locale.ROOT) }
-        } catch (_: JSONException) {
-            emptyList()
-        }
-
-    private fun actions(row: Row) {
-        val source = row.path.last().tag
-        val editable = "::" in source && CategoryTagInput.isLiteral(source)
-        val options =
-            buildList {
-                add(activity.getString(R.string.category_view_cards, row.counts.total))
-                add(activity.getString(R.string.category_study))
-                add(activity.getString(R.string.category_assign))
-                if (editable) {
-                    add(activity.getString(R.string.category_rename))
-                    add(activity.getString(R.string.category_remove))
-                }
-            }
-        AlertDialog
-            .Builder(activity)
-            .setTitle(row.path.joinToString(" / ") { it.label })
-            .setItems(options.toTypedArray()) { _, index ->
-                when (index) {
-                    0 -> with(activity) { navigate(BrowserDestination.Search(query = row.query, allDecks = true)) }
-                    1 -> chooseStudy(row)
-                    2 -> tagEditor.assign(row.query)
-                    3 -> tagEditor.rename(source)
-                    4 -> tagEditor.remove(source)
-                }
-            }.setNegativeButton(android.R.string.cancel, null)
-            .show()
     }
 
     private fun chooseStudy(row: Row) {
@@ -398,7 +387,6 @@ internal class CategoryHomePanel(
     ) {
         if (busy || !active) return
         mutationInProgress = true
-        mode.isEnabled = false
         load {
             try {
                 val result =
@@ -413,7 +401,6 @@ internal class CategoryHomePanel(
                 reload()
             } finally {
                 mutationInProgress = false
-                mode.isEnabled = true
             }
         }
     }
@@ -441,9 +428,8 @@ internal class CategoryHomePanel(
         val generation = ++loadGeneration
         job?.cancel()
         busy = true
-        sort.isEnabled = false
-        presets.isEnabled = false
-        scope.isEnabled = false
+        result = null
+        updateControls()
         status.setText(R.string.category_loading)
         job =
             activity.lifecycleScope.launch {
@@ -453,18 +439,14 @@ internal class CategoryHomePanel(
                     throw cancelled
                 } catch (error: Exception) {
                     if (generation == loadGeneration) {
-                        // A failed operation must not leave a stale clickable group.
-                        rows.clear()
-                        expanded.clear()
+                        result = null
                         render()
                         status.text = activity.getString(R.string.category_error, error.localizedMessage.orEmpty())
                     }
                 } finally {
                     if (generation == loadGeneration) {
                         busy = false
-                        sort.isEnabled = true
-                        presets.isEnabled = true
-                        scope.isEnabled = true
+                        updateControls()
                     }
                 }
             }
@@ -473,8 +455,7 @@ internal class CategoryHomePanel(
     private fun dp(value: Int): Int = (value * activity.resources.displayMetrics.density + 0.5f).toInt()
 
     private companion object {
-        const val KEY_MODE = "categories_home_mode_v1"
-        const val KEY_ORDER = "categories_axis_order_v1"
-        const val KEY_SCOPE = "categories_deck_scope_v1"
+        const val KEY_MODE = "classification_home_mode_v1"
+        const val KEY_LAYERS = "classification_layers_v1"
     }
 }
