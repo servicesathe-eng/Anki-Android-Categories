@@ -11,6 +11,7 @@ import com.ichi2.anki.R
 /** Shared literal category input used by the catalog and note editor. */
 internal fun showCategoryInput(
     context: Context,
+    onCancelled: () -> Unit = {},
     onAccepted: (String) -> Unit,
 ) {
     val axis =
@@ -36,9 +37,10 @@ internal fun showCategoryInput(
             .Builder(context)
             .setTitle(R.string.dynamic_deck_custom_axis)
             .setView(layout)
-            .setNegativeButton(android.R.string.cancel, null)
+            .setNegativeButton(android.R.string.cancel) { _, _ -> onCancelled() }
             .setPositiveButton(android.R.string.ok, null)
             .create()
+    dialog.setOnCancelListener { onCancelled() }
     dialog.show()
     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
         val a = CategoryTagInput.component(axis.text.toString())
@@ -67,7 +69,7 @@ internal class NoteCharacteristicsDialog(
     private var draft = initial.toList()
 
     fun show() {
-        val levels = draft.mapNotNull(ClassificationCatalog::hskLevel).distinct().sorted()
+        val levels = draft.mapNotNull { ClassificationCatalog.hskLevel(it) }.distinct().sorted()
         val hsk = levels.joinToString { "HSK $it" }.ifEmpty { "—" }
         val choices =
             listOf(
@@ -85,7 +87,7 @@ internal class NoteCharacteristicsDialog(
                     2 -> remove()
                 }
             }.setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(R.string.dynamic_deck_save) { _, _ -> onSave(draft) }
+            .setPositiveButton(R.string.characteristics_apply) { _, _ -> onSave(draft) }
             .show()
     }
 
@@ -109,7 +111,7 @@ internal class NoteCharacteristicsDialog(
             .setTitle(R.string.characteristics_add)
             .setItems(labels.toTypedArray()) { _, index ->
                 if (index == axes.size) {
-                    showCategoryInput(context) { tag ->
+                    showCategoryInput(context, onCancelled = ::show) { tag ->
                         draft = NoteCharacteristics.add(draft, tag)
                         show()
                     }
