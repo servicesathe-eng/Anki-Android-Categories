@@ -13,4 +13,8 @@
     <string name="category_change_order">Changer le classement</string>
     <string name="category_study_warning">Ouvre la création standard de paquet filtré avec les cartes dues et nouvelles. Active la replanification pour conserver ta progression normale. Les cartes sont temporairement déplacées tant que le paquet filtré contient ces cartes. Vérifie la limite et le second filtre éventuel avant de créer le paquet.</string>
     <string name="category_error">Impossible d’ouvrir les catégories : %1$s</string>
+    <string name="category_normal_decks">Paquets</string>
+    <string name="category_sort">Classer par…</string>
+    <string name="category_home_order">%1$s — appuie pour déplier, appui long pour réviser ou parcourir.</string>
+    <string name="category_loading">Chargement des catégories…</string>
 </resources>
