@@ -10,6 +10,7 @@ internal data class CategoryCounts(
     val total: Int,
     val new: Int,
     val due: Int,
+    val learningDue: Int = 0,
 )
 
 /** Use Anki's own search parser so category browsing never modifies the collection. */
@@ -33,6 +34,7 @@ internal fun Collection.categoryCounts(query: String): CategoryCounts {
         total = total,
         new = findCards("$eligible is:new").size,
         due = findCards("$eligible is:due").size,
+        learningDue = findCards("$eligible is:due is:learn").size,
     )
 }
 
