@@ -73,6 +73,24 @@ class CategoryFeaturesTest : RobolectricTest() {
         assertNull(CategoryTagInput.path("Theme::Food\nOther"))
     }
 
+    @Test
+    fun `quick study preserves card identity and original deck when emptied`() {
+        val original = col.decks.id("Chinese")
+        addTaggedNote(original, "apple", "Theme::Food")
+        addTaggedNote(original, "rice", "Theme::Food")
+        val ids = col.findCards("").toSet()
+        val query = col.categoryQuery(listOf(CategoryValue("Food", "Theme::Food")))
+        val session = col.createCategorySession("$query is:new", 1).id
+        val moved = ids.map { col.getCard(it) }.filter { it.did == session }
+        assertEquals(1, moved.size)
+        assertEquals(original, moved.single().oDid)
+        assertTrue(col.sched.getOrCreateFilteredDeck(session).config.reschedule)
+        assertEquals(ids, col.findCards("").toSet())
+        col.sched.emptyFilteredDeck(session)
+        assertTrue(ids.all { col.getCard(it).did == original })
+        assertEquals(ids, col.findCards("").toSet())
+    }
+
     private fun addTaggedNote(
         deck: DeckId,
         front: String,
