@@ -40,7 +40,11 @@ internal class CategoryHomePanel(
     private val prefs = AnkiDroidApp.wrapForActiveProfile(activity).sharedPrefs()
     private val original = activity.deckPickerBinding.pullToSyncWrapper
     private val parent = original.parent as LinearLayout
-    private val panel = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+    private val panel =
+        LinearLayout(activity).apply {
+            id = R.id.classification_panel
+            orientation = LinearLayout.VERTICAL
+        }
     private val heading =
         TextView(activity).apply {
             setText(R.string.classification_heading)
