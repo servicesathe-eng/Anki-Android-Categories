@@ -76,7 +76,7 @@ internal class CategoryHomePanel(
         add.setText(R.string.dynamic_deck_add)
         add.setOnClickListener { createDeck() }
         list.setOnItemClickListener { _, _, index, _ ->
-            if (!busy && dataValid) entries.getOrNull(index)?.let(::showDeck)
+            if (!busy && dataValid) entries.getOrNull(index)?.let(::reviewDeck)
         }
         list.setOnItemLongClickListener { _, _, index, _ ->
             if (!busy && dataValid) entries.getOrNull(index)?.let(::showDeck)
@@ -148,14 +148,30 @@ internal class CategoryHomePanel(
 
     private fun editDeck(existing: DynamicDeck?) {
         DynamicDeckEditor(activity, catalog, definitions, existing) { updated ->
-            saveDefinitions(DynamicDecks.save(definitions, updated))
+            changeDefinitions { DynamicDecks.save(it, updated) }
         }.show()
     }
 
-    private fun saveDefinitions(updated: List<DynamicDeck>) {
-        if (busy || !dataValid) return
-        prefs.edit { putString(KEY_DECKS, DynamicDecks.encode(updated)) }
-        refresh()
+    private fun changeDefinitions(transform: (List<DynamicDeck>) -> List<DynamicDeck>): Boolean {
+        if (!active || mutationInProgress) return false
+        return try {
+            val current = DynamicDecks.decode(prefs.getString(KEY_DECKS, "[]") ?: "[]")
+            val updated = transform(current)
+            prefs.edit { putString(KEY_DECKS, DynamicDecks.encode(updated)) }
+            refresh()
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun reviewDeck(entry: Entry) {
+        val row = entry.row
+        if (row != null && (row.counts.new > 0 || row.counts.due > 0)) {
+            chooseStudy(row)
+        } else {
+            showDeck(entry)
+        }
     }
 
     private fun showDeck(entry: Entry) {
@@ -207,7 +223,9 @@ internal class CategoryHomePanel(
             .setMessage(activity.getString(R.string.dynamic_deck_delete_confirm, deck.name))
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(android.R.string.ok) { _, _ ->
-                saveDefinitions(DynamicDecks.delete(definitions, deck.id))
+                if (!changeDefinitions { DynamicDecks.delete(it, deck.id) }) {
+                    AlertDialog.Builder(activity).setMessage(R.string.dynamic_deck_save_failed).setPositiveButton(android.R.string.ok, null).show()
+                }
             }.show()
     }
 
@@ -251,7 +269,7 @@ internal class CategoryHomePanel(
                         colors.recycle()
                     }
                     binding.countsLayout.setOnClickListener { if (!busy && dataValid) showDeck(entry) }
-                    binding.root.setOnClickListener { if (!busy && dataValid) showDeck(entry) }
+                    binding.root.setOnClickListener { if (!busy && dataValid) reviewDeck(entry) }
                     binding.root.setOnLongClickListener {
                         if (!busy && dataValid) showDeck(entry)
                         true
