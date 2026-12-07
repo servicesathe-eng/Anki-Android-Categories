@@ -1,0 +1,41 @@
+name: Categories prototype Android build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [categories-v0.1]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: categories-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK
+        shell: bash
+        run: |
+          platform=$(python3 -c 'import tomllib; v = tomllib.load(open("gradle/libs.versions.toml", "rb"))["versions"]; print(v["compileSdk"] + "." + v["compileSdkMinor"])')
+          sdkmanager "platforms;android-$platform" "platform-tools"
+      - name: Compile debug APK and run category tests
+        run: ./gradlew --no-daemon --stacktrace :AnkiDroid:assemblePlayDebug :AnkiDroid:testPlayDebugUnitTest --tests 'com.ichi2.anki.categories.CategoryIndexTest'
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: categories-debug-apk
+          path: AnkiDroid/build/outputs/apk/play/debug/*.apk
+          if-no-files-found: error
