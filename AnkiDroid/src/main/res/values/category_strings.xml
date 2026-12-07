@@ -18,4 +18,5 @@
     <string name="category_sort">Sort by…</string>
     <string name="category_home_order">%1$s — tap to expand, hold to study or browse.</string>
     <string name="category_loading">Loading categories…</string>
+    <string name="category_group_details">%1$s — %2$d total · %3$d new · %4$d due</string>
 </resources>
