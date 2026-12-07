@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="category_menu_title">Catégories</string>
+    <string name="category_choose_order">Choisir le premier critère</string>
+    <string name="category_order_so_far">Ordre : %1$s — ajouter un critère ?</string>
+    <string name="category_show_groups">Afficher les groupes</string>
+    <string name="category_empty">Aucune catégorie. Ajoute des étiquettes comme Niveau::HSK4 ou Thème::Cuisine dans le navigateur de cartes.</string>
+    <string name="category_view_cards">Voir les cartes (%1$d)</string>
+    <string name="category_study">Réviser ce groupe</string>
+    <string name="category_group_count">%1$s (%2$d)</string>
+    <string name="category_no_groups">Aucune carte correspondante — changer de classement</string>
+    <string name="category_back">Retour</string>
+    <string name="category_change_order">Changer le classement</string>
+    <string name="category_study_warning">Ouvre la création standard de paquet filtré avec les cartes dues et nouvelles. Active la replanification pour conserver ta progression normale. Les cartes sont temporairement déplacées tant que le paquet filtré contient ces cartes. Vérifie la limite et le second filtre éventuel avant de créer le paquet.</string>
+    <string name="category_error">Impossible d’ouvrir les catégories : %1$s</string>
+</resources>
