@@ -10,7 +10,9 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
 import androidx.core.view.isVisible
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import anki.collection.OpChangesWithId
 import com.ichi2.anki.AnkiDroidApp
 import com.ichi2.anki.CollectionManager.withCol
 import com.ichi2.anki.DeckPicker
@@ -20,6 +22,7 @@ import com.ichi2.anki.common.destinations.navigate
 import com.ichi2.anki.common.preferences.sharedPrefs
 import com.ichi2.anki.filtered.FilteredDeckOptionsFragment
 import com.ichi2.anki.libanki.DeckNameId
+import com.ichi2.anki.observability.undoableOp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -355,9 +358,64 @@ internal class CategoryHomePanel(
                         2 -> "is:new"
                         else -> "(is:due OR is:new)"
                     }
-                confirmStudy(row, filter)
+                chooseStudyLimit(row, filter)
             }.setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    private fun chooseStudyLimit(
+        row: Row,
+        filter: String,
+    ) {
+        val limits = listOf(20, 50, 100)
+        val options =
+            limits.map { activity.getString(R.string.category_quick_limit, it) } +
+                activity.getString(R.string.category_advanced_study)
+        AlertDialog
+            .Builder(activity)
+            .setTitle(R.string.category_study)
+            .setItems(options.toTypedArray()) { _, index ->
+                if (index == limits.size) {
+                    confirmStudy(row, filter)
+                } else {
+                    val limit = limits[index]
+                    AlertDialog
+                        .Builder(activity)
+                        .setMessage(activity.getString(R.string.category_quick_confirm, limit))
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(android.R.string.ok) { _, _ ->
+                            startQuickStudy(row, filter, limit)
+                        }.show()
+                }
+            }.setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun startQuickStudy(
+        row: Row,
+        filter: String,
+        limit: Int,
+    ) {
+        if (busy || !active) return
+        mutationInProgress = true
+        mode.isEnabled = false
+        load {
+            try {
+                val result =
+                    undoableOp<OpChangesWithId> {
+                        createCategorySession("${row.query} $filter", limit)
+                    }
+                currentCoroutineContext().ensureActive()
+                if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    activity.openCategorySession(result.id)
+                }
+                // The native deck remains accessible if the activity was paused or recreated.
+                reload()
+            } finally {
+                mutationInProgress = false
+                mode.isEnabled = true
+            }
+        }
     }
 
     private fun confirmStudy(
