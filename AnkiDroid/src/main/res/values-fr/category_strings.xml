@@ -94,4 +94,12 @@
     <string name="category_session_none">Aucune session de révision dynamique interrompue.</string>
     <string name="category_session_recover_title">Récupérer une session</string>
     <string name="category_session_recover">Renvoyer les cartes restantes vers leurs paquets d’origine et nettoyer le paquet temporaire de la session interrompue ? L’historique des révisions est conservé.</string>
+    <string name="category_backup_title">Sauvegarde des configurations</string>
+    <string name="category_backup_export">Exporter la configuration</string>
+    <string name="category_backup_import">Importer la configuration</string>
+    <string name="category_backup_export_message">Copie les règles des paquets et les suggestions de catégories au format JSON. Aucune carte, aucun média et aucun historique de révision ne sont inclus. Conserve ce texte en lieu sûr.</string>
+    <string name="category_backup_copy">Copier le JSON</string>
+    <string name="category_backup_paste">Colle ici la configuration JSON</string>
+    <string name="category_backup_confirm">Fusionner %1$d définitions de paquets et %2$d valeurs de catégories ? Les définitions existantes ne seront pas écrasées. Aucune carte ne sera modifiée.</string>
+    <string name="category_backup_error">Configuration invalide, conflit de noms ou d’identifiants, ou erreur de stockage. Aucune définition existante ne sera volontairement écrasée.</string>
 </resources>
