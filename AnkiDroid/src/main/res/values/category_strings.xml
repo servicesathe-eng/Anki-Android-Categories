@@ -43,4 +43,7 @@
     <string name="category_study_both">Due and new cards</string>
     <string name="category_study_due">Due only (%1$d)</string>
     <string name="category_study_new">New only (%1$d)</string>
+    <string name="category_quick_limit">Quick study — up to %1$d cards</string>
+    <string name="category_advanced_study">Advanced filtered-deck settings</string>
+    <string name="category_quick_confirm">Create a new native filtered deck and start studying up to %1$d cards? Rescheduling is enabled. This custom study may exceed normal daily limits. Empty or delete the session from the normal deck list when finished; original cards are retained.</string>
 </resources>
