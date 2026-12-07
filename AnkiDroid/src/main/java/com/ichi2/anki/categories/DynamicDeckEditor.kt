@@ -21,7 +21,7 @@ internal class DynamicDeckEditor(
     private val catalog: ClassificationCatalog,
     private val existingDecks: List<DynamicDeck>,
     private val existing: DynamicDeck?,
-    private val save: (DynamicDeck) -> Unit,
+    private val save: (DynamicDeck) -> Boolean,
 ) {
     private val layers = existing?.layers.orEmpty().toMutableList()
     private val name =
@@ -99,8 +99,15 @@ internal class DynamicDeckEditor(
     }
 
     private fun finish(deck: DynamicDeck) {
-        save(deck)
-        dialog?.dismiss()
+        if (save(deck)) {
+            dialog?.dismiss()
+        } else {
+            AlertDialog
+                .Builder(activity)
+                .setMessage(R.string.dynamic_deck_save_failed)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+        }
     }
 
     private fun chooseAxis(index: Int) {
