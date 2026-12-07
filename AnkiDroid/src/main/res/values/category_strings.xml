@@ -65,4 +65,18 @@
     <string name="classification_counts">%1$d cards • %2$d new • %3$d due</string>
     <string name="classification_unfiltered">No criteria selected — all cards.</string>
     <item type="id" name="classification_panel" />
+    <string name="dynamic_deck_add">Add deck</string>
+    <string name="dynamic_deck_heading">Decks</string>
+    <string name="dynamic_deck_empty">No dynamic decks yet. Add a deck and choose its criteria.</string>
+    <string name="dynamic_deck_edit">Edit deck criteria</string>
+    <string name="dynamic_deck_delete">Delete deck</string>
+    <string name="dynamic_deck_delete_confirm">Delete “%1$s”? Only its saved criteria will be removed. All notes, cards and review history are retained.</string>
+    <string name="dynamic_deck_name">Deck name</string>
+    <string name="dynamic_deck_name_required">Enter a deck name.</string>
+    <string name="dynamic_deck_duplicate">A deck already uses this name.</string>
+    <string name="dynamic_deck_save">Save deck</string>
+    <string name="dynamic_deck_all_confirm">No criteria selected. This deck will include every card in the collection. Save it?</string>
+    <string name="dynamic_deck_preview">%1$d matching cards</string>
+    <string name="dynamic_deck_counts">Counts</string>
+    <string name="dynamic_deck_no_cards">No eligible cards for this action. Check the deck criteria or review availability.</string>
 </resources>
