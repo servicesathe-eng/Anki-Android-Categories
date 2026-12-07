@@ -17,4 +17,5 @@
     <string name="category_sort">Classer par…</string>
     <string name="category_home_order">%1$s — appuie pour déplier, appui long pour réviser ou parcourir.</string>
     <string name="category_loading">Chargement des catégories…</string>
+    <string name="category_group_details">%1$s — %2$d au total · %3$d nouvelles · %4$d dues</string>
 </resources>
