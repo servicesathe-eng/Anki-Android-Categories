@@ -376,7 +376,10 @@ internal class CategoryHomePanel(
 
     /** Called only after the native reviewer returns, or after explicit recovery from the home screen. */
     fun finishCategorySession(): Boolean {
-        if (prefs.getString(KEY_SESSION, null) == null) return false
+        if (prefs.getString(KEY_SESSION, null) == null) {
+            cleanupRequested = false
+            return false
+        }
         if (mutationInProgress) {
             cleanupRequested = true
             return true
@@ -419,7 +422,8 @@ internal class CategoryHomePanel(
                 check(ownsCategorySession(ref))
                 sched.emptyFilteredDeck(ref.id)
             }
-            if (withCol { canDeleteEmptyCategorySession(ref) }) {
+            if (withCol { ownsCategorySession(ref) }) {
+                check(withCol { canDeleteEmptyCategorySession(ref) })
                 undoableOp<OpChangesWithCount> {
                     check(canDeleteEmptyCategorySession(ref))
                     if (decks.selected() == ref.id &&
