@@ -4,6 +4,7 @@ package com.ichi2.anki.categories
 
 import anki.search.searchNode
 import com.ichi2.anki.libanki.Collection
+import com.ichi2.anki.libanki.SearchJoiner
 
 internal data class CategoryCounts(
     val total: Int,
@@ -33,4 +34,19 @@ internal fun Collection.categoryCounts(query: String): CategoryCounts {
         new = findCards("$eligible is:new").size,
         due = findCards("$eligible is:due").size,
     )
+}
+
+/** OR within a level range, AND between classification layers. Null matches no cards. */
+internal fun Collection.classificationQuery(
+    catalog: ClassificationCatalog,
+    layers: List<ClassificationLayer>,
+): String? {
+    if (layers.isEmpty()) return "deck:*"
+    val groups =
+        layers.map { layer ->
+            val alternatives = catalog.alternatives(layer) ?: return null
+            if (alternatives.isEmpty()) return null
+            groupSearches(alternatives.map { value -> searchNode { tag = value } }, SearchJoiner.OR)
+        }
+    return buildSearchString(groups)
 }
