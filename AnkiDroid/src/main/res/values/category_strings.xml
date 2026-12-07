@@ -79,4 +79,8 @@
     <string name="dynamic_deck_preview">%1$d matching cards</string>
     <string name="dynamic_deck_counts">Counts</string>
     <string name="dynamic_deck_no_cards">No eligible cards for this action. Check the deck criteria or review availability.</string>
+    <string name="dynamic_deck_save_failed">The deck definition could not be saved. No cards were changed. Try again.</string>
+    <string name="dynamic_deck_custom_axis">New custom criterion</string>
+    <string name="dynamic_deck_custom_axis_hint">Category (e.g. Theme)</string>
+    <string name="dynamic_deck_custom_value_hint">Value (e.g. Food)</string>
 </resources>
