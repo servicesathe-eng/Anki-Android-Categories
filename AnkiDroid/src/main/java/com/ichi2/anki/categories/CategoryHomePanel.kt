@@ -64,6 +64,8 @@ internal class CategoryHomePanel(
     private var catalog = ClassificationCatalog(emptyList(), emptyMap())
     private var definitions = emptyList<DynamicDeck>()
     private var entries = emptyList<Entry>()
+    private var visibleEntries = emptyList<Entry>()
+    private var searchText = ""
     private var job: Job? = null
     private var active = false
     private var initialized = false
@@ -81,10 +83,10 @@ internal class CategoryHomePanel(
         add.setText(R.string.dynamic_deck_add)
         add.setOnClickListener { createDeck() }
         list.setOnItemClickListener { _, _, index, _ ->
-            if (!busy && dataValid) entries.getOrNull(index)?.let(::reviewDeck)
+            if (!busy && dataValid) visibleEntries.getOrNull(index)?.let(::reviewDeck)
         }
         list.setOnItemLongClickListener { _, _, index, _ ->
-            if (!busy && dataValid) entries.getOrNull(index)?.let(::showDeck)
+            if (!busy && dataValid) visibleEntries.getOrNull(index)?.let(::showDeck)
             true
         }
         updateControls()
@@ -104,6 +106,12 @@ internal class CategoryHomePanel(
     }
 
     fun isActive(): Boolean = active
+
+    fun filterDecks(text: String) {
+        if (!active || searchText == text) return
+        searchText = text
+        if (dataValid) render()
+    }
 
     fun manageBackup() {
         if (initialized && !busy) CategoryBackupDialog(activity) { if (active) refresh() }.show()
@@ -144,13 +152,15 @@ internal class CategoryHomePanel(
         val suggestions = registry.suggestions()
         val (fresh, rows) =
             withCol {
-                val newCatalog = ClassificationCatalog.fromTags(tags.all())
+                val allTags = tags.all()
+                val newCatalog = ClassificationCatalog.fromTags(allTags)
+                val snapshot = if (saved.isEmpty()) null else categoryCountSnapshot()
                 val matches =
                     saved.map { deck ->
                         val query = classificationQuery(newCatalog, deck.layers)
-                        Entry(deck, query?.let { Row(it, categoryCounts(it)) })
+                        Entry(deck, query?.let { Row(it, requireNotNull(snapshot).counts(findCards(it))) })
                     }
-                ClassificationCatalog.fromTags(tags.all() + suggestions) to matches
+                ClassificationCatalog.fromTags(allTags + suggestions) to matches
             }
         currentCoroutineContext().ensureActive()
         catalog = fresh
@@ -248,12 +258,15 @@ internal class CategoryHomePanel(
     }
 
     private fun render() {
-        status.setText(if (entries.isEmpty()) R.string.dynamic_deck_empty else R.string.dynamic_deck_heading)
+        visibleEntries = entries.filter { it.deck.name.contains(searchText, ignoreCase = true) }
+        status.isVisible = entries.isEmpty()
+        status.setText(R.string.dynamic_deck_empty)
+        add.isVisible = entries.isEmpty()
         list.adapter =
             object : BaseAdapter() {
-                override fun getCount() = entries.size
+                override fun getCount() = visibleEntries.size
 
-                override fun getItem(position: Int) = entries[position]
+                override fun getItem(position: Int) = visibleEntries[position]
 
                 override fun getItemId(position: Int) = position.toLong()
 
@@ -499,6 +512,7 @@ internal class CategoryHomePanel(
         job?.cancel()
         busy = true
         updateControls()
+        status.isVisible = true
         status.setText(R.string.category_loading)
         job =
             activity.launchCatchingTask {
