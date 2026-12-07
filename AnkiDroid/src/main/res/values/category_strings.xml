@@ -64,4 +64,5 @@
     <string name="classification_remove">Remove criterion</string>
     <string name="classification_counts">%1$d cards • %2$d new • %3$d due</string>
     <string name="classification_unfiltered">No criteria selected — all cards.</string>
+    <item type="id" name="classification_panel" />
 </resources>
