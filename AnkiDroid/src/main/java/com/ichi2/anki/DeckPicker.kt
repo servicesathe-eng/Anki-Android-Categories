@@ -1321,10 +1321,12 @@ open class DeckPicker :
         // preparation and selection to them. This activity never drives a fragment's menu.
         menuInflater.inflate(R.menu.deck_picker, menu)
         if (menu.findItem(R.id.action_virtual_categories) == null) {
+            val categoryTitle =
+                if (categoryHomePanel?.isActive() == true) R.string.classification_technical_decks else R.string.classification_heading
             menu
-                .add(Menu.NONE, R.id.action_virtual_categories, Menu.NONE, R.string.category_menu_title)
+                .add(Menu.NONE, R.id.action_virtual_categories, Menu.NONE, categoryTitle)
                 .setOnMenuItemClickListener {
-                    categoryHomePanel?.open()
+                    categoryHomePanel?.toggleMode()
                     true
                 }
         }
