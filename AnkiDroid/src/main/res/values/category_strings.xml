@@ -46,4 +46,22 @@
     <string name="category_quick_limit">Quick study — up to %1$d cards</string>
     <string name="category_advanced_study">Advanced filtered-deck settings</string>
     <string name="category_quick_confirm">Create a new native filtered deck and start studying up to %1$d cards? Rescheduling is enabled. This custom study may exceed normal daily limits. Empty or delete the session from the normal deck list when finished; original cards are retained.</string>
+    <string name="classification_heading">Classification</string>
+    <string name="classification_add">Add criterion</string>
+    <string name="classification_browse">Browse cards</string>
+    <string name="classification_manage">Manage categories</string>
+    <string name="classification_technical_decks">Technical decks</string>
+    <string name="classification_layer">Criterion %1$d</string>
+    <string name="classification_layer_label">%1$d. %2$s — %3$s</string>
+    <string name="classification_hsk_comparison">HSK level comparison</string>
+    <string name="classification_hsk_level">Select HSK level</string>
+    <string name="classification_exact">Only</string>
+    <string name="classification_minimum">At least</string>
+    <string name="classification_maximum">At most</string>
+    <string name="classification_change">Change criterion</string>
+    <string name="classification_up">Move up</string>
+    <string name="classification_down">Move down</string>
+    <string name="classification_remove">Remove criterion</string>
+    <string name="classification_counts">%1$d cards • %2$d new • %3$d due</string>
+    <string name="classification_unfiltered">No criteria selected — all cards.</string>
 </resources>
