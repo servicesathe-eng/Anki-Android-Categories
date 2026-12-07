@@ -44,7 +44,7 @@
     <string name="category_study_new">Nouvelles cartes seulement (%1$d)</string>
     <string name="category_quick_limit">Révision rapide — jusqu’à %1$d cartes</string>
     <string name="category_advanced_study">Paramètres avancés du paquet filtré</string>
-    <string name="category_quick_confirm">Créer un nouveau paquet filtré natif et réviser jusqu’à %1$d cartes ? La replanification est activée. Cette révision personnalisée peut dépasser les limites quotidiennes. Vide ou supprime le paquet de session depuis la liste classique après usage ; les cartes originales sont conservées.</string>
+    <string name="category_quick_confirm">Créer une session temporaire native de %1$d cartes maximum ? La replanification est activée. La révision personnalisée peut dépasser les quotas quotidiens. La session sera nettoyée au retour de la révision.</string>
     <string name="classification_heading">Classification</string>
     <string name="classification_add">Ajouter un critère</string>
     <string name="classification_browse">Voir les cartes</string>
@@ -81,4 +81,17 @@
     <string name="dynamic_deck_custom_axis">Nouveau critère personnalisé</string>
     <string name="dynamic_deck_custom_axis_hint">Catégorie (ex. Thème)</string>
     <string name="dynamic_deck_custom_value_hint">Valeur (ex. Nourriture)</string>
+    <string name="characteristics_title">Caractéristiques de la carte</string>
+    <string name="characteristics_hsk">Niveau HSK : %1$s</string>
+    <string name="characteristics_no_level">Aucun niveau HSK</string>
+    <string name="characteristics_add">Ajouter une caractéristique</string>
+    <string name="characteristics_remove">Retirer une caractéristique</string>
+    <string name="characteristics_apply">Appliquer à la note</string>
+    <string name="registry_title">Catalogue des catégories</string>
+    <string name="registry_add">Ajouter une catégorie ou une valeur</string>
+    <string name="registry_remove_confirm">Retirer « %1$s » des suggestions du catalogue ? Les étiquettes des notes et les paquets enregistrés restent inchangés.</string>
+    <string name="registry_existing">Cette valeur provient de tes notes ou des critères de tes paquets. Les outils Anki permettent de gérer les étiquettes des notes.</string>
+    <string name="category_session_none">Aucune session de révision dynamique interrompue.</string>
+    <string name="category_session_recover_title">Récupérer une session</string>
+    <string name="category_session_recover">Renvoyer les cartes restantes vers leurs paquets d’origine et nettoyer le paquet temporaire de la session interrompue ? L’historique des révisions est conservé.</string>
 </resources>
