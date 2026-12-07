@@ -1322,7 +1322,7 @@ open class DeckPicker :
         menuInflater.inflate(R.menu.deck_picker, menu)
         if (menu.findItem(R.id.action_virtual_categories) == null) {
             val categoryTitle =
-                if (categoryHomePanel?.isActive() == true) R.string.classification_technical_decks else R.string.classification_heading
+                if (categoryHomePanel?.isActive() == true) R.string.classification_technical_decks else R.string.dynamic_deck_heading
             menu
                 .add(Menu.NONE, R.id.action_virtual_categories, Menu.NONE, categoryTitle)
                 .setOnMenuItemClickListener {
@@ -2467,6 +2467,11 @@ open class DeckPicker :
      * @see CreateDeckDialog
      */
     fun showCreateDeckDialog() {
+        val dynamicPanel = categoryHomePanel
+        if (dynamicPanel?.isActive() == true) {
+            dynamicPanel.createDeck()
+            return
+        }
         val createDeckDialog =
             CreateDeckDialog(
                 context = this@DeckPicker,
