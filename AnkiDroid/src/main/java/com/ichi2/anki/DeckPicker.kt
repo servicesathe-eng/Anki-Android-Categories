@@ -101,6 +101,7 @@ import com.ichi2.anki.android.back.exitViaDoubleTapBackCallback
 import com.ichi2.anki.android.input.ShortcutGroup
 import com.ichi2.anki.android.input.shortcut
 import com.ichi2.anki.android.view.locationInWindow
+import com.ichi2.anki.categories.CategoryHomePanel
 import com.ichi2.anki.common.android.AdaptionUtil
 import com.ichi2.anki.common.android.animationDisabled
 import com.ichi2.anki.common.android.appContext
@@ -112,8 +113,6 @@ import com.ichi2.anki.common.destinations.PreferencesDestination
 import com.ichi2.anki.common.destinations.ReviewDeckDestination
 import com.ichi2.anki.common.destinations.StudyOptionsDestination
 import com.ichi2.anki.common.destinations.navigate
-import com.ichi2.anki.categories.CategoryHomePanel
-import com.ichi2.anki.categories.openCategoryDecks
 import com.ichi2.anki.common.destinations.toIntent
 import com.ichi2.anki.common.preferences.sharedPrefs
 import com.ichi2.anki.common.storage.CollectionHelper
@@ -1317,10 +1316,10 @@ open class DeckPicker :
         // preparation and selection to them. This activity never drives a fragment's menu.
         menuInflater.inflate(R.menu.deck_picker, menu)
         if (menu.findItem(R.id.action_virtual_categories) == null) {
-            menu.add(Menu.NONE, R.id.action_virtual_categories, Menu.NONE, R.string.category_menu_title)
+            menu
+                .add(Menu.NONE, R.id.action_virtual_categories, Menu.NONE, R.string.category_menu_title)
                 .setOnMenuItemClickListener {
-                    val panel = categoryHomePanel
-                    if (panel != null) panel.open() else openCategoryDecks()
+                    categoryHomePanel?.open()
                     true
                 }
         }
