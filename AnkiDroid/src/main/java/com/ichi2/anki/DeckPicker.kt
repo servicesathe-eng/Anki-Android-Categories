@@ -112,6 +112,7 @@ import com.ichi2.anki.common.destinations.PreferencesDestination
 import com.ichi2.anki.common.destinations.ReviewDeckDestination
 import com.ichi2.anki.common.destinations.StudyOptionsDestination
 import com.ichi2.anki.common.destinations.navigate
+import com.ichi2.anki.categories.CategoryHomePanel
 import com.ichi2.anki.categories.openCategoryDecks
 import com.ichi2.anki.common.destinations.toIntent
 import com.ichi2.anki.common.preferences.sharedPrefs
@@ -312,6 +313,7 @@ open class DeckPicker :
 
     private lateinit var decksLayoutManager: LinearLayoutManager
     private lateinit var deckListAdapter: DeckAdapter
+    private var categoryHomePanel: CategoryHomePanel? = null
     private var lastFocusedDeck: DeckId? = null
     private var backgroundImageErrorShown = false
     private lateinit var pullToSyncWrapper: SwipeRefreshLayout
@@ -616,6 +618,7 @@ open class DeckPicker :
         }
 
         setupPullToSync()
+        categoryHomePanel = CategoryHomePanel(this)
         // Setup the FloatingActionButtons
         floatingActionMenu =
             DeckPickerFloatingActionMenu(
@@ -967,6 +970,7 @@ open class DeckPicker :
         }
 
         fun onDeckListChanged(deckList: FlattenedDeckList) {
+            categoryHomePanel?.collectionChanged()
             // Filtering must not recreate the study options fragment: its menu invalidation closes search.
             deckListAdapter.submit(
                 data = deckList.data,
@@ -1315,7 +1319,8 @@ open class DeckPicker :
         if (menu.findItem(R.id.action_virtual_categories) == null) {
             menu.add(Menu.NONE, R.id.action_virtual_categories, Menu.NONE, R.string.category_menu_title)
                 .setOnMenuItemClickListener {
-                    openCategoryDecks()
+                    val panel = categoryHomePanel
+                    if (panel != null) panel.open() else openCategoryDecks()
                     true
                 }
         }
