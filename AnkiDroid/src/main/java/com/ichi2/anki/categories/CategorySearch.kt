@@ -12,9 +12,14 @@ internal data class CategoryCounts(
 )
 
 /** Use Anki's own search parser so category browsing never modifies the collection. */
-internal fun Collection.categoryQuery(path: List<CategoryValue>): String {
+internal fun Collection.categoryQuery(
+    path: List<CategoryValue>,
+    deckName: String? = null,
+): String {
     require(path.isNotEmpty())
-    return buildSearchString(CategoryIndex.selectedTags(path).map { value -> searchNode { tag = value } })
+    val nodes = CategoryIndex.selectedTags(path).map { value -> searchNode { tag = value } }.toMutableList()
+    if (deckName != null) nodes.add(searchNode { deck = deckName })
+    return buildSearchString(nodes)
 }
 
 /** Counts before scheduler daily limits; due includes due learning and review cards. */
