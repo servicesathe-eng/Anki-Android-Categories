@@ -42,4 +42,7 @@
     <string name="category_study_both">Cartes dues et nouvelles</string>
     <string name="category_study_due">Cartes dues seulement (%1$d)</string>
     <string name="category_study_new">Nouvelles cartes seulement (%1$d)</string>
+    <string name="category_quick_limit">Révision rapide — jusqu’à %1$d cartes</string>
+    <string name="category_advanced_study">Paramètres avancés du paquet filtré</string>
+    <string name="category_quick_confirm">Créer un nouveau paquet filtré natif et réviser jusqu’à %1$d cartes ? La replanification est activée. Cette révision personnalisée peut dépasser les limites quotidiennes. Vide ou supprime le paquet de session depuis la liste classique après usage ; les cartes originales sont conservées.</string>
 </resources>
