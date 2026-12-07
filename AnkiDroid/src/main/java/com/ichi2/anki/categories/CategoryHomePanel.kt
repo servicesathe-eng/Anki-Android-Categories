@@ -224,7 +224,11 @@ internal class CategoryHomePanel(
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 if (!changeDefinitions { DynamicDecks.delete(it, deck.id) }) {
-                    AlertDialog.Builder(activity).setMessage(R.string.dynamic_deck_save_failed).setPositiveButton(android.R.string.ok, null).show()
+                    AlertDialog
+                        .Builder(activity)
+                        .setMessage(R.string.dynamic_deck_save_failed)
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show()
                 }
             }.show()
     }
@@ -255,16 +259,26 @@ internal class CategoryHomePanel(
                     binding.deckName.text = entry.deck.name
                     binding.indentView.isVisible = false
                     binding.deckExpander.isVisible = false
-                    binding.deckLearn.isVisible = false
+                    binding.deckLearn.isVisible = true
                     binding.deckNew.text = counts.new.toString()
-                    binding.deckReview.text = counts.due.toString()
+                    val reviewDue = (counts.due - counts.learningDue).coerceAtLeast(0)
+                    binding.deckLearn.text = counts.learningDue.toString()
+                    binding.deckReview.text = reviewDue.toString()
                     val colors =
                         activity.obtainStyledAttributes(
-                            intArrayOf(CommonR.attr.zeroCountColor, CommonR.attr.newCountColor, CommonR.attr.reviewCountColor),
+                            intArrayOf(
+                                CommonR.attr.zeroCountColor,
+                                CommonR.attr.newCountColor,
+                                CommonR.attr.learnCountColor,
+                                CommonR.attr.reviewCountColor,
+                            ),
                         )
                     try {
                         binding.deckNew.setTextColor(colors.getColor(if (counts.new == 0) 0 else 1, binding.deckName.currentTextColor))
-                        binding.deckReview.setTextColor(colors.getColor(if (counts.due == 0) 0 else 2, binding.deckName.currentTextColor))
+                        binding.deckLearn.setTextColor(
+                            colors.getColor(if (counts.learningDue == 0) 0 else 2, binding.deckName.currentTextColor),
+                        )
+                        binding.deckReview.setTextColor(colors.getColor(if (reviewDue == 0) 0 else 3, binding.deckName.currentTextColor))
                     } finally {
                         colors.recycle()
                     }
